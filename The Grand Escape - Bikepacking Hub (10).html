@@ -1,0 +1,3043 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Grand Escape — Bikepacking Hub</title>
+
+    <!-- Leaflet CSS não-bloqueante para mapas interativos -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">
+
+    <style>
+        /* =====================================================================
+           1. DESIGN SYSTEM & VARIÁVEIS (PALETA ALPINE CYAN & MUSTARD + TEMAS)
+           ===================================================================== */
+        :root {
+            --bg-body: #0b132b;
+            --bg-surface: #111b36;
+            --bg-card: #1c2541;
+            --bg-card-alt: #16203a;
+            --bg-input: #080e21;
+            --border-color: #2e3d63;
+            --border-subtle: rgba(148, 179, 214, 0.18);
+            --text-main: #f8fafc;
+            --text-muted: #9eb3d1;
+            --text-dim: #6b82a6;
+            --accent-orange: #06b6d4;
+            --accent-orange-hover: #0891b2;
+            --accent-orange-bg: rgba(6, 182, 212, 0.16);
+            --accent-gold: #eab308;
+            --accent-gold-bg: rgba(234, 179, 8, 0.16);
+            --accent-emerald: #10b981;
+            --accent-emerald-bg: rgba(16, 185, 129, 0.15);
+            --accent-blue: #38bdf8;
+            --accent-blue-bg: rgba(56, 189, 248, 0.15);
+            --accent-purple: #c084fc;
+            --accent-purple-bg: rgba(192, 132, 252, 0.15);
+            --accent-red: #ef4444;
+            --accent-red-hover: #dc2626;
+            --accent-red-bg: rgba(239, 68, 68, 0.16);
+            --accent-wa: #22c55e;
+            --accent-wa-bg: rgba(34, 197, 94, 0.16);
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        /* Tema Alternativo 2: Forest Sage & Terracotta */
+        [data-theme="forest"] {
+            --bg-body: #0c1713;
+            --bg-surface: #11211c;
+            --bg-card: #182e27;
+            --bg-card-alt: #13251f;
+            --bg-input: #08100d;
+            --border-color: #2b4c41;
+            --border-subtle: rgba(153, 194, 180, 0.18);
+            --text-main: #f4f9f7;
+            --text-muted: #9bc0b3;
+            --text-dim: #688c80;
+            --accent-orange: #e07a5f;
+            --accent-orange-hover: #d16244;
+            --accent-orange-bg: rgba(224, 122, 95, 0.18);
+            --accent-gold: #f2cc8f;
+            --accent-gold-bg: rgba(242, 204, 143, 0.16);
+        }
+
+        /* Tema Alternativo 3: Midnight Indigo & Electric Lime */
+        [data-theme="indigo"] {
+            --bg-body: #0f0e17;
+            --bg-surface: #161524;
+            --bg-card: #211f36;
+            --bg-card-alt: #1a182b;
+            --bg-input: #0a0910;
+            --border-color: #363357;
+            --border-subtle: rgba(173, 169, 214, 0.18);
+            --text-main: #fffffe;
+            --text-muted: #a7a9be;
+            --text-dim: #72758f;
+            --accent-orange: #84cc16;
+            --accent-orange-hover: #65a30d;
+            --accent-orange-bg: rgba(132, 204, 22, 0.16);
+            --accent-gold: #38bdf8;
+            --accent-gold-bg: rgba(56, 189, 248, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 5.5rem;
+            overflow-x: hidden;
+        }
+
+        @media (min-width: 960px) {
+            body {
+                padding-bottom: 2.5rem;
+            }
+        }
+
+        /* =====================================================================
+           2. HEADER, COUNTDOWN & BARRA DE AÇÕES RÁPIDAS
+           ===================================================================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(11, 19, 43, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        [data-theme="forest"] .app-header { background: rgba(12, 23, 19, 0.94); }
+        [data-theme="indigo"] .app-header { background: rgba(15, 14, 23, 0.94); }
+
+        .header-top {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0.65rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-gold));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 14px var(--accent-orange-bg);
+        }
+
+        .brand-text h1 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-text p {
+            font-size: 0.72rem;
+            color: var(--accent-gold);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .theme-select {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0.32rem 0.5rem;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .top-countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 0.32rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .dual-header-timers {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .reg-alert-banner {
+            background: linear-gradient(90deg, rgba(234, 179, 8, 0.22), rgba(239, 68, 68, 0.22));
+            border-bottom: 1px solid rgba(234, 179, 8, 0.55);
+            padding: 0.55rem 1rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #fef08a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+
+        .dual-hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.95rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 860px) {
+            .dual-hero-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .hero-banner.reg-card {
+            border-color: rgba(234, 179, 8, 0.45);
+            margin-bottom: 0;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .hero-banner.race-card {
+            border-color: rgba(6, 182, 212, 0.45);
+            margin-bottom: 0;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .cd-box.gold .cd-num {
+            color: var(--accent-gold);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        /* Barra de Navegação Desktop (6 Separadores) */
+        .desktop-nav-bar {
+            display: none;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        @media (min-width: 960px) {
+            .desktop-nav-bar {
+                display: block;
+            }
+        }
+
+        .desktop-tabs {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0.4rem 1rem;
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.45rem 0.85rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-orange);
+            color: #08101e;
+        }
+
+        /* Navegação Inferior Mobile (6 Separadores) */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 45;
+            background: rgba(11, 19, 43, 0.97);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            height: 62px;
+        }
+
+        [data-theme="forest"] .mobile-nav { background: rgba(12, 23, 19, 0.97); }
+        [data-theme="indigo"] .mobile-nav { background: rgba(15, 14, 23, 0.97); }
+
+        @media (min-width: 960px) {
+            .mobile-nav {
+                display: none;
+            }
+        }
+
+        .mobile-tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.63rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+
+        .mobile-tab-btn span.ico {
+            font-size: 1.08rem;
+            line-height: 1;
+        }
+
+        .mobile-tab-btn.active {
+            color: var(--accent-orange);
+        }
+
+        /* =====================================================================
+           3. BOTÕES, CARTÕES, GRIDS E UTILITÁRIOS
+           ===================================================================== */
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 1.15rem 1rem;
+        }
+
+        .tab-panel {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1.1rem;
+        }
+
+        .section-title h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        .section-title p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.5rem 0.85rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--accent-orange); color: #08101e; }
+        .btn-primary:hover { background: var(--accent-orange-hover); color: #ffffff; }
+        .btn-secondary { background: var(--bg-card); color: var(--text-main); border-color: var(--border-color); }
+        .btn-secondary:hover { border-color: var(--accent-orange); }
+        .btn-sos { background: var(--accent-red); color: #fff; box-shadow: 0 0 14px rgba(239, 68, 68, 0.35); }
+        .btn-sos:hover { background: var(--accent-red-hover); }
+        .btn-wa { background: var(--accent-wa-bg); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+        .btn-wa:hover { background: rgba(34, 197, 94, 0.25); }
+        .btn-wa-solid { background: #16a34a; color: #fff; }
+        .btn-wa-solid:hover { background: #15803d; }
+        .btn-sm { padding: 0.35rem 0.62rem; font-size: 0.73rem; }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.32rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .btn-icon:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.06); }
+        .btn-icon.danger:hover { color: var(--accent-red); background: var(--accent-red-bg); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem;
+            margin-bottom: 1rem;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        @media (min-width: 540px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 960px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+
+        .grid-2-1 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        @media (min-width: 880px) { .grid-2-1 { grid-template-columns: 1.6fr 1fr; } }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        @media (min-width: 780px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        @media (min-width: 720px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+        /* =====================================================================
+           4. HERO COUNTDOWN & KPI CARDS
+           ===================================================================== */
+        .hero-banner {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-surface) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.3rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.1rem;
+        }
+
+        @media (min-width: 800px) {
+            .hero-banner {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--accent-gold-bg);
+            color: var(--accent-gold);
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            margin-bottom: 0.45rem;
+        }
+
+        .hero-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+        .hero-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .cd-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.55rem 0.7rem;
+            text-align: center;
+            min-width: 64px;
+        }
+
+        .cd-num {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--accent-orange);
+            line-height: 1.1;
+        }
+
+        .cd-box:nth-child(2) .cd-num, .cd-box:nth-child(3) .cd-num { color: var(--text-main); }
+        .cd-box:nth-child(4) .cd-num { color: var(--text-muted); }
+
+        .cd-label {
+            display: block;
+            font-size: 0.64rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .kpi-card:hover {
+            border-color: var(--accent-orange);
+            transform: translateY(-2px);
+        }
+
+        .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.45rem; }
+        .kpi-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+        .kpi-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+        .kpi-value { font-family: var(--font-mono); font-size: 1.18rem; font-weight: 800; color: var(--text-main); }
+        .kpi-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 0.65rem;
+        }
+
+        .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+        /* =====================================================================
+           5. MARCOS DE PREPARAÇÃO, BADGES & NOTAS
+           ===================================================================== */
+        .milestone-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.78rem;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            margin-bottom: 0.55rem;
+        }
+
+        .milestone-item.done { opacity: 0.58; }
+        .milestone-item.done .ms-title { text-decoration: line-through; color: var(--text-muted); }
+
+        .checkbox-custom {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-orange);
+            cursor: pointer;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.16rem 0.52rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+
+        .badge-orange { background: var(--accent-gold-bg); color: var(--accent-gold); border-color: rgba(234, 179, 8, 0.32); }
+        .badge-emerald { background: var(--accent-emerald-bg); color: #6ee7b7; border-color: rgba(16,185,129,0.3); }
+        .badge-blue { background: var(--accent-blue-bg); color: #7dd3fc; border-color: rgba(56,189,248,0.3); }
+        .badge-purple { background: var(--accent-purple-bg); color: #d8b4fe; border-color: rgba(168,85,247,0.3); }
+        .badge-red { background: var(--accent-red-bg); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+        textarea.notes-box {
+            width: 100%;
+            min-height: 235px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.83rem;
+            padding: 0.8rem;
+            resize: vertical;
+            line-height: 1.55;
+        }
+
+        textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent-orange); }
+
+        /* =====================================================================
+           6. MAPA GPX, ETAPAS & TIMELINE VIAGEM
+           ===================================================================== */
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            height: 290px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            margin-top: 0.85rem;
+        }
+
+        @media (min-width: 768px) { .map-wrapper { height: 350px; } }
+        #leaflet-map { width: 100%; height: 100%; z-index: 5; }
+        #svg-fallback-map { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0.75rem; }
+
+        .gpx-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            text-align: center;
+            margin-top: 0.85rem;
+        }
+
+        .stage-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.05rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .stage-card.completed { border-color: rgba(16, 185, 129, 0.5); }
+
+        .stage-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--accent-orange);
+            color: #08101e;
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .stage-card.completed .stage-num { background: var(--accent-emerald); }
+
+        .stage-support-grid {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-subtle);
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.45rem;
+            font-size: 0.79rem;
+            color: var(--text-muted);
+        }
+
+        @media (min-width: 720px) { .stage-support-grid { grid-template-columns: 1fr 1fr; } }
+
+        .timeline {
+            position: relative;
+            padding-left: 1.45rem;
+            border-left: 2px solid var(--border-color);
+            margin-left: 0.45rem;
+        }
+
+        .timeline-item {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -1.88rem;
+            top: 1.15rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-orange);
+            box-shadow: 0 0 0 4px var(--bg-body);
+        }
+
+        .timeline-item.estadia .timeline-dot { background: var(--accent-emerald); }
+
+        .box-storage-banner {
+            margin-top: 0.65rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: var(--radius-sm);
+            background: rgba(168, 85, 247, 0.12);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.77rem;
+        }
+
+        /* =====================================================================
+           7. FILTROS, TABELAS, NUTRIÇÃO & MATERIAL
+           ===================================================================== */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            overflow-x: auto;
+            padding-bottom: 0.35rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .filter-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.38rem 0.75rem;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .filter-pill.active {
+            background: var(--accent-orange);
+            border-color: var(--accent-orange);
+            color: #08101e;
+        }
+
+        .list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .list-row:last-child { border-bottom: none; }
+        .list-row:hover { background: rgba(255, 255, 255, 0.02); }
+
+        .group-header {
+            background: var(--bg-card-alt);
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+
+        .nutri-stat-pill {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.65rem;
+            text-align: center;
+        }
+
+        /* =====================================================================
+           8. MODAIS & TOAST
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.25rem;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .form-group { margin-bottom: 0.82rem; }
+        .form-group label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.28rem; }
+
+        .form-control {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.84rem;
+            padding: 0.55rem 0.75rem;
+        }
+
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+
+        .toast {
+            position: fixed;
+            top: 4.5rem;
+            right: 1rem;
+            z-index: 75;
+            background: #0f172a;
+            border: 1px solid var(--accent-orange);
+            color: var(--text-main);
+            padding: 0.7rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.8rem;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            transform: translateX(130%);
+            opacity: 0;
+            transition: all 0.25s ease;
+            pointer-events: none;
+        }
+        .toast.show { transform: translateX(0); opacity: 1; }
+
+        .mono { font-family: var(--font-mono); }
+        .text-orange { color: var(--accent-orange); }
+        .text-emerald { color: var(--accent-emerald); }
+        .text-blue { color: var(--accent-blue); }
+        .text-muted { color: var(--text-muted); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER SUPERIOR ==================== -->
+    <header class="app-header">
+        <!-- Alerta Automático Véspera de Inscrição (10 Jan 2027) -->
+        <div id="reg-eve-banner" class="reg-alert-banner hidden">
+            <span>🔔 <strong>ATENÇÃO VÉSPERA DE INSCRIÇÃO (10 JAN):</strong> As inscrições para a The Grand Escape abrem amanhã, 11 de Janeiro de 2027 às 09:00! Prepara o cartão e os dados hoje.</span>
+            <button class="btn btn-primary btn-sm" id="btn-banner-ics">📅 Criar Alerta Calendário (.ics)</button>
+        </div>
+
+        <div class="header-top">
+            <div class="brand">
+                <div class="brand-icon">🏔️</div>
+                <div class="brand-text">
+                    <h1>The Grand Escape — Bikepacking Hub</h1>
+                    <p>11–16 Junho 2027 • Udine, Itália 🇮🇹 ➔ Eslovénia 🇸🇮</p>
+                </div>
+            </div>
+
+            <!-- Duplo Mini Countdown no Topo -->
+            <div class="dual-header-timers">
+                <div class="top-countdown-pill" style="border-color: rgba(234, 179, 8, 0.45);" title="Abertura de Inscrições: 11 Jan 2027 às 09:00">
+                    <span style="color:var(--accent-gold);">📝 Inscrição 11 Jan:</span>
+                    <span class="mono" id="top-reg-compact">--d --h --m --s</span>
+                </div>
+                <div class="top-countdown-pill" style="border-color: rgba(6, 182, 212, 0.45);" title="Partida Oficial: 12 Jun 2027 às 07:00">
+                    <span style="color:var(--accent-orange);">🏁 Partida 12 Jun:</span>
+                    <span class="mono" id="top-cd-compact">--d --h --m --s</span>
+                </div>
+            </div>
+
+            <!-- Ações Rápidas: Tema, SOS, WhatsApp Status, Exportar, Importar, Reset -->
+            <div class="header-actions">
+                <select id="theme-switcher" class="theme-select" title="Mudar Paleta de Cores">
+                    <option value="alpine">🎨 Azul Alpino &amp; Ciano</option>
+                    <option value="forest">🌲 Floresta &amp; Terracota</option>
+                    <option value="indigo">⚡ Índigo &amp; Lima</option>
+                </select>
+                <button class="btn btn-sos btn-sm" id="btn-open-sos" title="Cartão SOS & Emergência">🆘 SOS</button>
+                <button class="btn btn-wa btn-sm" id="btn-open-wa" title="Enviar Ponto de Situação WhatsApp">📲 Ponto Situação</button>
+                <button class="btn btn-secondary btn-sm" id="btn-export" title="Exportar Backup JSON">⬇️ Exportar</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;" title="Importar Backup JSON">
+                    ⬆️ Importar
+                    <input type="file" id="input-import" accept=".json" class="hidden">
+                </label>
+                <button class="btn btn-secondary btn-sm" id="btn-reset" title="Repor Plano Oficial">↺ Reset</button>
+            </div>
+        </div>
+
+        <!-- Barra de Navegação Desktop (6 Separadores) -->
+        <div class="desktop-nav-bar">
+            <nav class="desktop-tabs">
+                <button class="tab-btn active" data-tab="resumo">📊 Resumo &amp; Marcos</button>
+                <button class="tab-btn" data-tab="track">🗺️ Track &amp; Etapas</button>
+                <button class="tab-btn" data-tab="viagem">✈️ Viagem &amp; Estadia</button>
+                <button class="tab-btn" data-tab="custos">💶 Custos &amp; Orçamento</button>
+                <button class="tab-btn" data-tab="nutricao">⚡ Nutrição &amp; Géis</button>
+                <button class="tab-btn" data-tab="material">🎒 Material &amp; Caixa</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Notificação Toast -->
+    <div id="toast" class="toast">Operação concluída.</div>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="container">
+
+        <!-- =========================================================
+             ABA 1: RESUMO & MARCOS DE PREPARAÇÃO
+             ========================================================= -->
+        <section id="panel-resumo" class="tab-panel active">
+            <!-- Dupla Contagem Decrescente Lado a Lado -->
+            <div class="dual-hero-grid">
+                <!-- Contador 1: Abertura de Inscrições (11 Jan 2027) + Aviso Véspera (10 Jan) -->
+                <div class="hero-banner reg-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
+                        <div>
+                            <div class="hero-badge">📝 Abertura Oficial de Inscrições</div>
+                            <h2 class="hero-title">Inscrição: 11 Jan 2027</h2>
+                            <p class="hero-sub">
+                                Abertura: <strong style="color:#fff;">11 Janeiro 2027, 09:00</strong> • Aviso véspera: <strong style="color:var(--accent-gold);">10 Jan</strong>
+                            </p>
+                        </div>
+                        <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                            <button class="btn btn-secondary btn-sm" id="btn-download-ics" title="Adicionar lembrete de véspera (10 Jan) ao calendário do telemóvel">📅 Lembrete 10 Jan (.ics)</button>
+                            <button class="btn btn-secondary btn-sm" id="btn-test-reg-alert" title="Pré-visualizar alerta de véspera">🔔 Testar Aviso</button>
+                        </div>
+                    </div>
+                    <div class="countdown-grid">
+                        <div class="cd-box gold">
+                            <span class="cd-num" id="reg-days">000</span>
+                            <span class="cd-label">Dias</span>
+                        </div>
+                        <div class="cd-box gold">
+                            <span class="cd-num" id="reg-hours">00</span>
+                            <span class="cd-label">Horas</span>
+                        </div>
+                        <div class="cd-box gold">
+                            <span class="cd-num" id="reg-mins">00</span>
+                            <span class="cd-label">Min</span>
+                        </div>
+                        <div class="cd-box gold">
+                            <span class="cd-num" id="reg-secs">00</span>
+                            <span class="cd-label">Seg</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contador 2: Partida da Prova (12 Jun 2027) -->
+                <div class="hero-banner race-card">
+                    <div>
+                        <div class="hero-badge" style="background:var(--accent-orange-bg); color:var(--accent-orange); border-color:rgba(6,182,212,0.35);">🏁 Partida Oficial • Udine, Itália 🇮🇹 ➔ Eslovénia 🇸🇮</div>
+                        <h2 class="hero-title">Partida Prova: 12 Jun 2027</h2>
+                        <p class="hero-sub">
+                            Partida: <strong style="color:#fff;">12 Junho 2027, 07:00</strong> • Viagem completa: 11–16 Junho 2027
+                        </p>
+                    </div>
+                    <div class="countdown-grid">
+                        <div class="cd-box">
+                            <span class="cd-num" id="cd-days">000</span>
+                            <span class="cd-label">Dias</span>
+                        </div>
+                        <div class="cd-box">
+                            <span class="cd-num" id="cd-hours">00</span>
+                            <span class="cd-label">Horas</span>
+                        </div>
+                        <div class="cd-box">
+                            <span class="cd-num" id="cd-mins">00</span>
+                            <span class="cd-label">Min</span>
+                        </div>
+                        <div class="cd-box">
+                            <span class="cd-num" id="cd-secs">00</span>
+                            <span class="cd-label">Seg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid-4">
+                <div class="kpi-card" data-goto="track">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Percurso Total</span>
+                        <span class="kpi-icon" style="background:var(--accent-blue-bg); color:var(--accent-blue);">🛣️</span>
+                    </div>
+                    <div class="kpi-value" id="kpi-dist">~550 km</div>
+                    <div class="kpi-sub" id="kpi-ele">~7.000 m D+ (3,5 dias • 4 etapas)</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="kpi-stages-bar" style="width:0%; background:var(--accent-blue);"></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-goto="custos">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Orçamento &amp; Pago</span>
+                        <span class="kpi-icon" style="background:var(--accent-emerald-bg); color:var(--accent-emerald);">💶</span>
+                    </div>
+                    <div class="kpi-value" id="kpi-budget-main">195,01 €</div>
+                    <div class="kpi-sub" id="kpi-budget-sub">Est. ~1.095 € / Teto 1.500 €</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="kpi-budget-bar" style="width:13%; background:var(--accent-emerald);"></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-goto="viagem">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Estadias &amp; Caixa Bike</span>
+                        <span class="kpi-icon" style="background:var(--accent-purple-bg); color:var(--accent-purple);">🛏️</span>
+                    </div>
+                    <div class="kpi-value">5 Noites</div>
+                    <div class="kpi-sub" id="kpi-box-storage-sub">Estadias OK • Guarda caixa pendente</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width:100%; background:var(--accent-purple);"></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card" data-goto="material">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Setup &amp; Peso Bagagem</span>
+                        <span class="kpi-icon" style="background:var(--accent-orange-bg); color:var(--accent-orange);">🎒</span>
+                    </div>
+                    <div class="kpi-value" id="kpi-gear-weight">0,00 kg</div>
+                    <div class="kpi-sub" id="kpi-gear-count">0/0 itens prontos (0%)</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="kpi-gear-bar" style="width:0%; background:var(--accent-orange);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Marcos de Preparação (Jan–Mai 2027) & Notas Rápidas -->
+            <div class="grid-2-1">
+                <div class="card">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
+                        <div>
+                            <h3 style="font-size:1rem; font-weight:800;">📅 Marcos de Preparação (Jan – Mai 2027)</h3>
+                            <p style="font-size:0.74rem; color:var(--text-muted);">Inscrição, treino de carga (+150 km), revisão mecânica e testes de géis.</p>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="btn-add-milestone">+ Novo Marco</button>
+                    </div>
+                    <div id="milestones-container"></div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.85rem;">
+                        <h3 style="font-size:1rem; font-weight:800;">📝 Notas &amp; Apontamentos</h3>
+                        <span id="notes-status" style="font-size:0.72rem; color:var(--accent-emerald); opacity:0; transition:opacity 0.2s;">Guardado ✓</span>
+                    </div>
+                    <textarea id="quick-notes" class="notes-box" placeholder="Escreve aqui notas da prova, códigos ou lembretes..."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ABA 2: TRACK, ETAPAS & PONTOS DE APOIO
+             ========================================================= -->
+        <section id="panel-track" class="tab-panel">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2>Track, Etapas &amp; Pontos de Apoio</h2>
+                    <p>Circuito Udine ➔ Bovec ➔ Postojna ➔ Nova Gorica ➔ Udine (~550 km | ~7.000 m D+)</p>
+                </div>
+                <button class="btn btn-primary" id="btn-add-stage">+ Adicionar Etapa</button>
+            </div>
+
+            <!-- Mapa Interativo & Leitor GPX -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.65rem;">
+                    <div>
+                        <h3 style="font-size:0.95rem; font-weight:800;">🗺️ Mapa do Circuito &amp; Leitor .GPX</h3>
+                        <p id="gpx-status" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
+                            A exibir circuito oficial Udine ➔ Bovec ➔ Postojna ➔ Nova Gorica ➔ Udine.
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                            📂 Carregar .GPX
+                            <input type="file" id="input-gpx" accept=".gpx" class="hidden">
+                        </label>
+                        <button class="btn btn-secondary btn-sm hidden" id="btn-clear-gpx" style="color:var(--accent-red);">✕ Limpar GPX</button>
+                    </div>
+                </div>
+
+                <div id="gpx-stats" class="gpx-stats-grid hidden">
+                    <div>
+                        <span style="font-size:0.68rem; color:var(--text-muted); display:block;">Distância GPX</span>
+                        <strong class="mono text-orange" id="gpx-dist-val">0 km</strong>
+                    </div>
+                    <div>
+                        <span style="font-size:0.68rem; color:var(--text-muted); display:block;">Ganho Elevação (D+)</span>
+                        <strong class="mono text-emerald" id="gpx-ele-val">0 m</strong>
+                    </div>
+                    <div>
+                        <span style="font-size:0.68rem; color:var(--text-muted); display:block;">Pontos GPS</span>
+                        <strong class="mono text-blue" id="gpx-pts-val">0</strong>
+                    </div>
+                </div>
+
+                <div class="map-wrapper">
+                    <div id="leaflet-map" class="hidden"></div>
+                    <div id="svg-fallback-map">
+                        <svg viewBox="0 0 600 240" style="width:100%; height:100%; max-height:240px;">
+                            <defs>
+                                <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#06b6d4"/>
+                                    <stop offset="50%" stop-color="#eab308"/>
+                                    <stop offset="100%" stop-color="#10b981"/>
+                                </linearGradient>
+                            </defs>
+                            <line x1="215" y1="15" x2="215" y2="225" stroke="#2e3d63" stroke-width="1.5" stroke-dasharray="5,5"/>
+                            <text x="145" y="26" fill="#6b82a6" font-size="11" font-weight="700">ITÁLIA (Friuli)</text>
+                            <text x="230" y="26" fill="#6b82a6" font-size="11" font-weight="700">ESLOVÉNIA (Alpes Julianos &amp; Karst)</text>
+
+                            <path d="M 120 110 Q 190 45 275 55 Q 410 85 495 165 Q 370 195 265 155 Q 185 135 120 110 Z"
+                                  fill="rgba(6, 182, 212, 0.1)" stroke="url(#routeGrad)" stroke-width="3.5" stroke-linejoin="round"/>
+
+                            <text x="175" y="65" fill="#67e8f9" font-size="10" font-weight="700">E1: ~135km (+2100m)</text>
+                            <text x="392" y="100" fill="#fde047" font-size="10" font-weight="700">E2: ~165km (+2200m)</text>
+                            <text x="352" y="196" fill="#d8b4fe" font-size="10" font-weight="700">E3: ~150km (+1800m)</text>
+                            <text x="132" y="156" fill="#6ee7b7" font-size="10" font-weight="700">E4: ~100km (+900m)</text>
+
+                            <circle cx="120" cy="110" r="7" fill="#06b6d4" stroke="#fff" stroke-width="2"/>
+                            <text x="62" y="102" fill="#f8fafc" font-size="12" font-weight="800">UDINE (IT)</text>
+                            <text x="48" y="116" fill="#9eb3d1" font-size="9">Partida &amp; Chegada</text>
+
+                            <circle cx="275" cy="55" r="6" fill="#eab308" stroke="#fff" stroke-width="2"/>
+                            <text x="285" y="53" fill="#f8fafc" font-size="11" font-weight="800">BOVEC (SI)</text>
+                            <text x="285" y="65" fill="#9eb3d1" font-size="9">Fim Etapa 1 (12 Jun)</text>
+
+                            <circle cx="495" cy="165" r="6" fill="#c084fc" stroke="#fff" stroke-width="2"/>
+                            <text x="455" y="183" fill="#f8fafc" font-size="11" font-weight="800">POSTOJNA (SI)</text>
+                            <text x="455" y="195" fill="#9eb3d1" font-size="9">Fim Etapa 2 (13 Jun)</text>
+
+                            <circle cx="265" cy="155" r="6" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                            <text x="242" y="174" fill="#f8fafc" font-size="11" font-weight="800">NOVA GORICA (SI)</text>
+                            <text x="242" y="186" fill="#9eb3d1" font-size="9">Fim Etapa 3 (14 Jun)</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista de Etapas -->
+            <div id="stages-container"></div>
+        </section>
+
+        <!-- =========================================================
+             ABA 3: VIAGEM & ESTADIA
+             ========================================================= -->
+        <section id="panel-viagem" class="tab-panel">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2>Viagem &amp; Estadia (11–16 Junho 2027)</h2>
+                    <p>Deslocações Porto ⇄ Lisboa ⇄ Veneza ⇄ Udine, as 5 estadias confirmadas e guarda da caixa &lt; 120 cm.</p>
+                </div>
+                <button class="btn btn-primary" id="btn-add-travel">+ Adicionar Registo</button>
+            </div>
+
+            <div class="filter-bar" id="travel-filters">
+                <button class="filter-pill active" data-filter="ALL">Todos (9)</button>
+                <button class="filter-pill" data-filter="Transporte">✈️ Transporte</button>
+                <button class="filter-pill" data-filter="Estadia">🛏️ Estadia (5 Confirmadas)</button>
+            </div>
+
+            <div class="timeline" id="travel-container"></div>
+        </section>
+
+        <!-- =========================================================
+             ABA 4: CUSTOS & ORÇAMENTO
+             ========================================================= -->
+        <section id="panel-custos" class="tab-panel">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2>Custos &amp; Orçamento (Teto 1.500 €)</h2>
+                    <p>Controlo de valores estimados (~1.095 €) e valores já pagos (195,01 € das estadias).</p>
+                </div>
+                <button class="btn btn-primary" id="btn-add-expense">+ Adicionar Despesa</button>
+            </div>
+
+            <div class="grid-3">
+                <div class="card" style="margin-bottom:0;">
+                    <span class="kpi-label">Teto Orçamental Máximo</span>
+                    <div class="kpi-value" style="margin-top:0.25rem;">1.500,00 €</div>
+                    <div class="kpi-sub">Total Estimado: <strong id="fin-est-total" style="color:#fff;">1.095,01 €</strong></div>
+                </div>
+                <div class="card" style="margin-bottom:0;">
+                    <span class="kpi-label">Total Real Pago</span>
+                    <div class="kpi-value text-emerald" id="fin-paid-total" style="margin-top:0.25rem;">195,01 €</div>
+                    <div class="kpi-sub">Pendente por pagar: <strong id="fin-unpaid-total" style="color:#fdba74;">900,00 €</strong></div>
+                </div>
+                <div class="card" style="margin-bottom:0;">
+                    <span class="kpi-label">Margem face ao Teto (1.500 €)</span>
+                    <div class="kpi-value text-orange" id="fin-margin-total" style="margin-top:0.25rem;">404,99 €</div>
+                    <div class="kpi-sub">Folga disponível sobre o estimado</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:0.4rem;">
+                    <span>Progresso Financeiro (Pago vs. Estimado vs. Teto 1.500 €)</span>
+                    <strong class="mono" id="fin-bar-pct">13% pago / 73% estimado</strong>
+                </div>
+                <div class="progress-track" style="height:10px; position:relative; background:var(--bg-input);">
+                    <div id="fin-bar-est" style="position:absolute; left:0; top:0; bottom:0; width:73%; background:rgba(6,182,212,0.35); border-radius:999px;"></div>
+                    <div id="fin-bar-paid" style="position:absolute; left:0; top:0; bottom:0; width:13%; background:var(--accent-emerald); border-radius:999px;"></div>
+                </div>
+                <div style="display:flex; gap:1rem; font-size:0.72rem; color:var(--text-muted); margin-top:0.5rem;">
+                    <span>🟢 Pago (195,01 €)</span>
+                    <span>🔵 Estimado Total (~1.095 €)</span>
+                    <span>⬛ Teto Máximo (1.500 €)</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:0.85rem;">📊 Breakdown por Categoria</h3>
+                <div id="budget-categories-bars"></div>
+            </div>
+
+            <div class="card" style="padding:0; overflow:hidden;">
+                <div class="group-header">
+                    <span>Lista Detalhada de Custos (marca/desmarca para alternar Pago/Pendente)</span>
+                </div>
+                <div id="expenses-container"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ABA 5: NUTRIÇÃO & GÉIS CASEIROS
+             ========================================================= -->
+        <section id="panel-nutricao" class="tab-panel">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2>Calculadora de Nutrição &amp; Géis Caseiros</h2>
+                    <p>Planeamento de hidratos (maltodextrina/frutose), bidões e sais por etapa.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btn-edit-recipe">✏️ Editar Receita &amp; Metas</button>
+            </div>
+
+            <!-- Parâmetros Globais de Nutrição -->
+            <div class="card">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.85rem; align-items:end;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Meta Hidratos / Hora (g/h)</label>
+                        <input type="number" id="nutri-carbs-hour" class="form-control mono" min="30" max="120" step="5">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Hidratos por Gel / Frasco (g)</label>
+                        <input type="number" id="nutri-carbs-gel" class="form-control mono" min="20" max="150" step="5">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Bidões 750ml / Hora</label>
+                        <input type="number" id="nutri-bidons-hour" class="form-control mono" min="0.5" max="2" step="0.1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Cálculo por Etapa -->
+            <div id="nutri-stages-container"></div>
+
+            <!-- Receita Base & Estratégia de Reabastecimento -->
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:0.65rem;">🧪 Receita Géis Caseiros (Rácio 2:1)</h3>
+                    <div id="nutri-recipe-display" style="font-size:0.83rem; color:var(--text-muted); line-height:1.65; white-space:pre-line;"></div>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:0.65rem;">🛒 Reabastecimento &amp; Estratégia em Prova</h3>
+                    <div id="nutri-strategy-display" style="font-size:0.83rem; color:var(--text-muted); line-height:1.65; white-space:pre-line;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ABA 6: MATERIAL & LOGÍSTICA CAIXA < 120 CM
+             ========================================================= -->
+        <section id="panel-material" class="tab-panel">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2>Material (Estrada) &amp; Caixa &lt; 120 cm</h2>
+                    <p>Checklist leve por bolsa e guia de desmontagem/embalamento para avião e autocarro.</p>
+                </div>
+                <button class="btn btn-primary" id="btn-add-gear">+ Adicionar Item</button>
+            </div>
+
+            <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
+                <div>
+                    <span class="kpi-label">Progresso Bagagem &amp; Material</span>
+                    <div class="kpi-value" id="gear-summary-count">0 / 0 itens (0%)</div>
+                </div>
+                <div>
+                    <span class="kpi-label">Peso Total Bagagem &amp; Acessórios</span>
+                    <div class="kpi-value text-orange" id="gear-summary-weight">0 g (0,00 kg)</div>
+                </div>
+            </div>
+
+            <!-- Guia Passo-a-Passo da Caixa < 120 cm -->
+            <div class="card" style="border-color: rgba(168, 85, 247, 0.45);">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="font-size:0.95rem; font-weight:800; color:#d8b4fe;">📦 Guia Passo-a-Passo: Caixa Cartão &lt; 120 cm (FlixBus + TAP + Trenitalia)</h3>
+                        <p style="font-size:0.75rem; color:var(--text-muted);">Checklist obrigatória para desmontagem e embalamento seguro em Lisboa e Udine.</p>
+                    </div>
+                    <span class="badge badge-purple mono" id="box-steps-badge">0/0 passos</span>
+                </div>
+                <div id="box-steps-container"></div>
+            </div>
+
+            <!-- Filtros e Listas por Bolsa -->
+            <div class="filter-bar" id="gear-filters"></div>
+            <div id="gear-container"></div>
+        </section>
+
+    </main>
+
+    <!-- ==================== NAVEGAÇÃO INFERIOR MOBILE (6 ABAS) ==================== -->
+    <nav class="mobile-nav" id="mobile-nav">
+        <button class="mobile-tab-btn active" data-tab="resumo">
+            <span class="ico">📊</span>
+            <span>Resumo</span>
+        </button>
+        <button class="mobile-tab-btn" data-tab="track">
+            <span class="ico">🗺️</span>
+            <span>Track</span>
+        </button>
+        <button class="mobile-tab-btn" data-tab="viagem">
+            <span class="ico">✈️</span>
+            <span>Viagem</span>
+        </button>
+        <button class="mobile-tab-btn" data-tab="custos">
+            <span class="ico">💶</span>
+            <span>Custos</span>
+        </button>
+        <button class="mobile-tab-btn" data-tab="nutricao">
+            <span class="ico">⚡</span>
+            <span>Nutrição</span>
+        </button>
+        <button class="mobile-tab-btn" data-tab="material">
+            <span class="ico">🎒</span>
+            <span>Material</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODAL GENÉRICO ==================== -->
+    <div id="modal-backdrop" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title" style="font-size:1rem; font-weight:800;">Modal</h3>
+                <button class="btn-icon" id="btn-close-modal">✕</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS assíncrono -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+
+    <!-- ==================== LÓGICA JAVASCRIPT 100% AUTÓNOMA ==================== -->
+    <script>
+        (function () {
+            "use strict";
+
+            var STORAGE_KEY = "grand_escape_hub_v4_data";
+            var PREV_STORAGE_KEY = "grand_escape_hub_v3_data";
+            var SCHEMA_VERSION = 4;
+
+            var GEAR_CATEGORIES = [
+                "Bolsa de Selim (Saddle Bag)",
+                "Bolsa de Quadro (Frame Bag)",
+                "Guiador & Top-Tube",
+                "Vestuário Ciclismo & Eletrónica",
+                "Ferramentas & Mecânica (Estrada)"
+            ];
+
+            var EXPENSE_CATEGORIES = [
+                "Alojamento",
+                "Inscrição",
+                "Transportes",
+                "Alimentação/Nutrição",
+                "Material/Seguro/Outros"
+            ];
+
+            // =================================================================
+            // 1. DADOS OFICIAIS PRÉ-CARREGADOS DO UTILIZADOR
+            // =================================================================
+            function getDefaultState() {
+                return {
+                    version: SCHEMA_VERSION,
+                    theme: "alpine",
+                    regDate: "2027-01-11T09:00:00",
+                    startDate: "2027-06-12T07:00:00",
+                    forceRegEveAlert: false,
+                    quickNotes: "• Viagem completa: 11 a 16 de Junho de 2027 (Partida oficial: 12 Junho, 07:00 em Udine).\n• Inscrições: Abertura a 11 de Janeiro de 2027 às 09:00 (alerta automático na véspera, 10 de Janeiro).\n• Caixa bicicleta: Cartão reforçado ajustado a < 120 cm para FlixBus (Porto-Lisboa) + voo direto TAP (Lisboa-Veneza) + Trenitalia.\n• Guardar a caixa de cartão no alojamento em Udine (11–12 Jun) até ao regresso (15–16 Jun).\n• Nutrição em prova: Géis caseiros (maltodextrina + frutose 2:1) + pastilhas de sais.",
+                    gpxData: null,
+                    boxStorageConfirmed: false,
+                    sos: {
+                        contactName: "Anabela",
+                        contactPhone: "+351 910 000 000",
+                        bloodType: "A+",
+                        insurancePolicy: "FPC / Seguro Viagem Internacional — Apólice #2027-GE",
+                        allergies: "Sem alergias medicamentosas conhecidas.",
+                        emergencyNumber: "112"
+                    },
+                    milestones: [
+                        { id: "ms1", date: "10 Jan 2027", title: "Preparar dados pessoais, licença/seguro e cartão para inscrição", priority: "high", done: false },
+                        { id: "ms2", date: "11 Jan 2027", title: "Abertura oficial das inscrições The Grand Escape!", priority: "high", done: false },
+                        { id: "ms3", date: "Mar / Abr 2027", title: "Teste de carga completa: pedalar +150 km com bolsas cheias para validar peso e conforto", priority: "medium", done: false },
+                        { id: "ms4", date: "Abril 2027", title: "Confirmar por escrito guarda da caixa de cartão (< 120 cm) no alojamento em Udine", priority: "high", done: false },
+                        { id: "ms5", date: "Maio 2027", title: "Revisão mecânica completa: travões disco hidráulicos, transmissão/corrente e pneus novos", priority: "high", done: false },
+                        { id: "ms6", date: "Maio 2027", title: "Testar receita final de géis caseiros (maltodextrina/frutose) em treino longo", priority: "medium", done: false }
+                    ],
+                    stages: [
+                        {
+                            id: "st1",
+                            name: "Etapa 1 (12 Jun - Sáb): Udine (IT) ➔ Bovec (SI)",
+                            distance: 135,
+                            elevation: 2100,
+                            hours: 7.5,
+                            poi: "Cividale del Friuli, Passo del Predil (1.156m), Alpes Julianos",
+                            supportWater: "Fontes públicas em Cividale del Friuli e junto à fronteira do Passo del Predil.",
+                            supportShops: "Supermercado Mercator em Bovec (chegada) + loja/oficina desportiva no centro de Bovec.",
+                            notes: "Travessia dos Alpes Julianos até Bovec (Noite 2 confirmada).",
+                            done: false
+                        },
+                        {
+                            id: "st2",
+                            name: "Etapa 2 (13 Jun - Dom): Bovec (SI) ➔ Postojna (SI)",
+                            distance: 165,
+                            elevation: 2200,
+                            hours: 8.5,
+                            poi: "Vale do Rio Soča, Kobarid, Tolmin, Idrija, Planalto Cársico",
+                            supportWater: "Pontos de água frequentes nas aldeias do Vale do Soča e fontes em Tolmin/Idrija.",
+                            supportShops: "Supermercados Mercator/Spar em Kobarid, Tolmin e Postojna. Oficina bike em Tolmin.",
+                            notes: "Etapa rainha pelo Vale do Soča e planalto cársico até Postojna (Noite 3 confirmada).",
+                            done: false
+                        },
+                        {
+                            id: "st3",
+                            name: "Etapa 3 (14 Jun - Seg): Postojna (SI) ➔ Nova Gorica (SI)",
+                            distance: 150,
+                            elevation: 1800,
+                            hours: 7.5,
+                            poi: "Florestas eslovenas, Vale de Vipava, Vinhas de Goriška Brda",
+                            supportWater: "Fontes nas praças de Vipava e Ajdovščina.",
+                            supportShops: "Supermercados Mercator em Ajdovščina e Nova Gorica. Lojas de ciclismo em Nova Gorica.",
+                            notes: "Florestas eslovenas e vinhas de Goriška Brda até Nova Gorica (Noite 4 confirmada).",
+                            done: false
+                        },
+                        {
+                            id: "st4",
+                            name: "Etapa 4 (15 Jun - Ter - 0,5 dia): Nova Gorica (SI) ➔ Udine (IT)",
+                            distance: 100,
+                            elevation: 900,
+                            hours: 4.5,
+                            poi: "Região de Friuli, Cormons, Colinas orientais, Chegada Oficial Udine",
+                            supportWater: "Fontes públicas italianas (Fontanelle) em Cormons e Cividale.",
+                            supportShops: "Cafés/pastelarias em Cormons e chegada em Udine. Recolha da caixa < 120 cm.",
+                            notes: "Regresso final a Udine e chegada oficial. Recuperar caixa de cartão no alojamento.",
+                            done: false
+                        }
+                    ],
+                    travel: [
+                        {
+                            id: "tr1",
+                            dateLabel: "11 Jun (Ida)",
+                            kind: "Transporte",
+                            title: "FlixBus Porto ➔ Lisboa Aeroporto (Caixa bicicleta < 120 cm)",
+                            location: "Terminal Campanhã (Porto) ➔ Aeroporto Lisboa (LIS)",
+                            mapsQuery: "Aeroporto Humberto Delgado Lisboa",
+                            status: "Planeado",
+                            notes: "Bagagem especial / caixa de cartão reforçada ajustada a < 120 cm."
+                        },
+                        {
+                            id: "tr2",
+                            dateLabel: "11 Jun (Ida)",
+                            kind: "Transporte",
+                            title: "Voo Direto TAP Lisboa ➔ Veneza Marco Polo (VCE)",
+                            location: "Aeroporto LIS ➔ Aeroporto Veneza (VCE)",
+                            mapsQuery: "Aeroporto di Venezia Marco Polo",
+                            status: "Planeado",
+                            notes: "Voo direto TAP com transporte de bicicleta despachada no porão."
+                        },
+                        {
+                            id: "tr3",
+                            dateLabel: "11 Jun (Ida)",
+                            kind: "Transporte",
+                            title: "Comboio Regional Trenitalia Veneza Mestre ➔ Udine",
+                            location: "Stazione Venezia Mestre ➔ Stazione di Udine",
+                            mapsQuery: "Stazione di Udine",
+                            status: "Planeado",
+                            notes: "Ligação ferroviária regional até Udine com a caixa < 120 cm."
+                        },
+                        {
+                            id: "tr4",
+                            dateLabel: "11–12 Jun (Noite 1)",
+                            kind: "Estadia",
+                            title: "Alojamento em Udine (Pré-prova + Guarda da Caixa)",
+                            location: "Udine, Friuli-Venezia Giulia, Itália 🇮🇹",
+                            mapsQuery: "Udine, Italy",
+                            status: "Confirmado",
+                            isUdineBoxHub: true,
+                            notes: "Estadia confirmada (incluída nos 195,01 €). Deixar caixa de cartão guardada até 15 Jun."
+                        },
+                        {
+                            id: "tr5",
+                            dateLabel: "12–13 Jun (Noite 2)",
+                            kind: "Estadia",
+                            title: "Alojamento em Bovec (Eslovénia - Fim Etapa 1)",
+                            location: "Bovec, Eslovénia 🇸🇮",
+                            mapsQuery: "Bovec, Slovenia",
+                            status: "Confirmado",
+                            notes: "Estadia confirmada após travessia do Passo del Predil."
+                        },
+                        {
+                            id: "tr6",
+                            dateLabel: "13–14 Jun (Noite 3)",
+                            kind: "Estadia",
+                            title: "Alojamento em Postojna (Eslovénia - Fim Etapa 2)",
+                            location: "Postojna, Eslovénia 🇸🇮",
+                            mapsQuery: "Postojna, Slovenia",
+                            status: "Confirmado",
+                            notes: "Estadia confirmada no planalto cársico."
+                        },
+                        {
+                            id: "tr7",
+                            dateLabel: "14–15 Jun (Noite 4)",
+                            kind: "Estadia",
+                            title: "Alojamento em Nova Gorica (Eslovénia - Fim Etapa 3)",
+                            location: "Nova Gorica, Eslovénia 🇸🇮",
+                            mapsQuery: "Nova Gorica, Slovenia",
+                            status: "Confirmado",
+                            notes: "Estadia confirmada junto à fronteira italiana."
+                        },
+                        {
+                            id: "tr8",
+                            dateLabel: "15–16 Jun (Noite 5)",
+                            kind: "Estadia",
+                            title: "Alojamento em Udine (Pós-prova / Recolha da Caixa)",
+                            location: "Udine, Friuli-Venezia Giulia, Itália 🇮🇹",
+                            mapsQuery: "Udine, Italy",
+                            status: "Confirmado",
+                            notes: "Estadia confirmada. Recolher caixa < 120 cm e embalar bicicleta para regresso."
+                        },
+                        {
+                            id: "tr9",
+                            dateLabel: "16 Jun (Regresso)",
+                            kind: "Transporte",
+                            title: "Regresso: Trenitalia Udine ➔ Veneza + Voo TAP Lisboa + FlixBus Porto",
+                            location: "Udine ➔ Veneza (VCE) ➔ Lisboa (LIS) ➔ Porto",
+                            mapsQuery: "Stazione di Udine",
+                            status: "Planeado",
+                            notes: "Regresso completo a Portugal com a bicicleta embalada."
+                        }
+                    ],
+                    budgetLimit: 1500,
+                    expenses: [
+                        { id: "ex1", title: "Alojamento (5 noites: Udine 2x, Bovec, Postojna, Nova Gorica)", category: "Alojamento", estimated: 195.01, paidAmount: 195.01, paid: true },
+                        { id: "ex2", title: "Inscrição The Grand Escape", category: "Inscrição", estimated: 180.00, paidAmount: 0, paid: false },
+                        { id: "ex3", title: "Voos TAP (Lisboa–Veneza ida/volta + transporte bicicleta)", category: "Transportes", estimated: 320.00, paidAmount: 0, paid: false },
+                        { id: "ex4", title: "FlixBus Porto–Lisboa + Comboios Trenitalia (Veneza–Udine)", category: "Transportes", estimated: 90.00, paidAmount: 0, paid: false },
+                        { id: "ex5", title: "Alimentação, cafés e jantares (6 dias)", category: "Alimentação/Nutrição", estimated: 210.00, paidAmount: 0, paid: false },
+                        { id: "ex6", title: "Nutrição em prova (Maltodextrina, Frutose, sais) & Consumíveis", category: "Alimentação/Nutrição", estimated: 45.00, paidAmount: 0, paid: false },
+                        { id: "ex7", title: "Caixa cartão reforçada (< 120 cm), proteções e seguro", category: "Material/Seguro/Outros", estimated: 55.00, paidAmount: 0, paid: false }
+                    ],
+                    nutrition: {
+                        carbsPerHour: 70,
+                        carbsPerGel: 60,
+                        bidonsPerHour: 1.0,
+                        recipeText: "• Proporção Rácio 2:1 (Maltodextrina : Frutose) para máxima absorção sem desconforto gástrico:\n• Por cada frasco soft-flask (150 ml = ~60g hidratos):\n  - 40g Maltodextrina\n  - 20g Frutose\n  - 1 pitada de sal fino (ou 1/2 cápsula eletrólitos = ~300mg sódio)\n  - 75 ml de água morna (dissolver bem) + sumo de limão a gosto.",
+                        strategyText: "• Partida de Udine (12 Jun): Levar pó pré-doseado em saquetas zip-lock para os 3,5 dias (1 saqueta = 1 enchimento de frasco).\n• Nos alojamentos (Bovec, Postojna, Nova Gorica): Dissolver os pós com água da torneira na noite anterior.\n• Nos supermercados (Mercator/Spar): Comprar água, bananas, sandes salgadas e Coca-Cola/sumos para variar sabores."
+                    },
+                    boxSteps: [
+                        { id: "bx1", text: "Desmontar desviador traseiro do dropout e envolver em plástico-bolha preso à escora", done: false },
+                        { id: "bx2", text: "Inserir espaçadores de plástico nas pinças dos travões de disco hidráulicos (NUNCA apertar manetes sem disco!)", done: false },
+                        { id: "bx3", text: "Baixar pressão dos pneus para ~1.5 bar (20 psi) para o porão do avião", done: false },
+                        { id: "bx4", text: "Retirar rodas, selim/espigão e rodar guiador; proteger quadro e forqueta com espuma isolante", done: false },
+                        { id: "bx5", text: "Confirmar dimensões finais da caixa reforçada < 120 cm e colar etiqueta com nome + telefone", done: false },
+                        { id: "bx6", text: "Guardar chave dinamométrica, multiferramenta, CO2 e líquidos na bagagem de PORÃO (proibido na cabine)", done: false }
+                    ],
+                    gear: [
+                        // Bolsa de Selim
+                        { id: "gr1", category: "Bolsa de Selim (Saddle Bag)", name: "Impermeável ultraleve de ciclismo", weight: 140, packed: true },
+                        { id: "gr2", category: "Bolsa de Selim (Saddle Bag)", name: "2x Calções de ciclismo (carneira longa distância)", weight: 360, packed: false },
+                        { id: "gr3", category: "Bolsa de Selim (Saddle Bag)", name: "2x Jerseys + 1x camisola interior térmica leve", weight: 330, packed: false },
+                        { id: "gr4", category: "Bolsa de Selim (Saddle Bag)", name: "Manguitos & Pernitos", weight: 130, packed: false },
+                        { id: "gr5", category: "Bolsa de Selim (Saddle Bag)", name: "Roupa casual ultraleve pós-etapa + chinelos leves", weight: 450, packed: false },
+                        // Bolsa de Quadro
+                        { id: "gr6", category: "Bolsa de Quadro (Frame Bag)", name: "Powerbank 10.000mAh + cabos Garmin/luzes/telemóvel", weight: 240, packed: true },
+                        { id: "gr7", category: "Bolsa de Quadro (Frame Bag)", name: "Colete corta-vento", weight: 95, packed: true },
+                        { id: "gr8", category: "Bolsa de Quadro (Frame Bag)", name: "Saquetas pré-doseadas maltodextrina/frutose + pastilhas sais", weight: 420, packed: false },
+                        { id: "gr9", category: "Bolsa de Quadro (Frame Bag)", name: "Cartão Cidadão, Cartão Europeu Seguro Doença, dinheiro e apólice", weight: 80, packed: true },
+                        // Guiador & Top-Tube
+                        { id: "gr10", category: "Guiador & Top-Tube", name: "2x Soft-flasks 150ml para géis caseiros", weight: 70, packed: false },
+                        { id: "gr11", category: "Guiador & Top-Tube", name: "Creme anti-fricção (Chamois) + protetor solar mini", weight: 90, packed: false },
+                        // Vestuário & Eletrónica
+                        { id: "gr12", category: "Vestuário Ciclismo & Eletrónica", name: "Ciclocomputador GPS com tracks carregados", weight: 85, packed: false },
+                        { id: "gr13", category: "Vestuário Ciclismo & Eletrónica", name: "Luz dianteira potente 800+ lm", weight: 130, packed: true },
+                        { id: "gr14", category: "Vestuário Ciclismo & Eletrónica", name: "Luz traseira radar/pisca", weight: 65, packed: true },
+                        { id: "gr15", category: "Vestuário Ciclismo & Eletrónica", name: "2x Bidões 750ml", weight: 160, packed: true },
+                        // Ferramentas & Mecânica
+                        { id: "gr16", category: "Ferramentas & Mecânica (Estrada)", name: "2x Câmaras de ar TPU leves + remendos", weight: 85, packed: true },
+                        { id: "gr17", category: "Ferramentas & Mecânica (Estrada)", name: "Bomba mini + 2x botijas CO2 + adaptador", weight: 190, packed: true },
+                        { id: "gr18", category: "Ferramentas & Mecânica (Estrada)", name: "Multiferramenta + elos rápidos + desmontas", weight: 165, packed: true },
+                        { id: "gr19", category: "Ferramentas & Mecânica (Estrada)", name: "Pastilhas travão disco extra + dropout suplente + óleo mini", weight: 95, packed: false }
+                    ]
+                };
+            }
+
+            // =================================================================
+            // 2. ESTADO & PERSISTÊNCIA SEGURA
+            // =================================================================
+            var state = loadState();
+            var activeTab = "resumo";
+            var travelFilter = "ALL";
+            var gearFilter = "ALL";
+            var leafletMap = null;
+            var leafletLayer = null;
+
+            function loadState() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        var oldRaw = localStorage.getItem(PREV_STORAGE_KEY);
+                        if (oldRaw) {
+                            var oldParsed = JSON.parse(oldRaw);
+                            if (oldParsed && Array.isArray(oldParsed.stages)) {
+                                oldParsed.version = SCHEMA_VERSION;
+                                oldParsed.regDate = oldParsed.regDate || "2027-01-11T09:00:00";
+                                oldParsed.startDate = oldParsed.startDate || "2027-06-12T07:00:00";
+                                oldParsed.forceRegEveAlert = false;
+                                return oldParsed;
+                            }
+                        }
+                        return getDefaultState();
+                    }
+                    var parsed = JSON.parse(raw);
+                    if (!parsed || parsed.version !== SCHEMA_VERSION || !Array.isArray(parsed.stages)) {
+                        return getDefaultState();
+                    }
+                    if (!parsed.regDate) parsed.regDate = "2027-01-11T09:00:00";
+                    if (!parsed.startDate) parsed.startDate = "2027-06-12T07:00:00";
+                    return parsed;
+                } catch (e) {
+                    return getDefaultState();
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {}
+                renderAll();
+            }
+
+            function formatEur(val) {
+                var num = Number(val) || 0;
+                return num.toFixed(2).replace(".", ",") + " €";
+            }
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return "";
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function showToast(msg) {
+                var el = document.getElementById("toast");
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.add("show");
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(function () {
+                    el.classList.remove("show");
+                }, 2800);
+            }
+
+            function parseLocalDateTime(str, fallbackTuple) {
+                if (typeof str === "string") {
+                    var m = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+                    if (m) {
+                        return new Date(
+                            Number(m[1]),
+                            Number(m[2]) - 1,
+                            Number(m[3]),
+                            Number(m[4]),
+                            Number(m[5]),
+                            Number(m[6] || 0),
+                            0
+                        ).getTime();
+                    }
+                }
+                return new Date(
+                    fallbackTuple[0],
+                    fallbackTuple[1],
+                    fallbackTuple[2],
+                    fallbackTuple[3],
+                    fallbackTuple[4],
+                    0,
+                    0
+                ).getTime();
+            }
+
+            // =================================================================
+            // 3. NAVEGAÇÃO & MODAIS BASE
+            // =================================================================
+            function switchTab(tabId) {
+                activeTab = tabId;
+                var panels = document.querySelectorAll(".tab-panel");
+                for (var i = 0; i < panels.length; i++) {
+                    panels[i].classList.toggle("active", panels[i].id === "panel-" + tabId);
+                }
+                var btns = document.querySelectorAll("[data-tab]");
+                for (var j = 0; j < btns.length; j++) {
+                    btns[j].classList.toggle("active", btns[j].getAttribute("data-tab") === tabId);
+                }
+                if (tabId === "track") {
+                    setTimeout(initOrRefreshMap, 60);
+                }
+                window.scrollTo(0, 0);
+            }
+
+            function openModal(title, htmlContent) {
+                document.getElementById("modal-title").textContent = title;
+                document.getElementById("modal-body").innerHTML = htmlContent;
+                document.getElementById("modal-backdrop").classList.add("open");
+            }
+
+            function closeModal() {
+                document.getElementById("modal-backdrop").classList.remove("open");
+            }
+
+            // =================================================================
+            // 4. DUPLO COUNTDOWN, ALERTA VÉSPERA (10 JAN) & RESUMO (ABA 1)
+            // =================================================================
+            function pad2(n) {
+                return n < 10 ? "0" + n : String(n);
+            }
+
+            function pad3(n) {
+                if (n < 10) return "00" + n;
+                if (n < 100) return "0" + n;
+                return String(n);
+            }
+
+            function formatTimeParts(diff) {
+                var d = Math.floor(diff / 86400000);
+                var h = Math.floor((diff / 3600000) % 24);
+                var m = Math.floor((diff / 60000) % 60);
+                var s = Math.floor((diff / 1000) % 60);
+                return {
+                    d: pad3(d),
+                    dRaw: d,
+                    h: pad2(h),
+                    m: pad2(m),
+                    s: pad2(s)
+                };
+            }
+
+            function setText(id, val) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = val;
+            }
+
+            function updateCountdown() {
+                try {
+                    var nowObj = new Date();
+                    var now = nowObj.getTime();
+
+                    // 1) Contador Abertura de Inscrições (11 Jan 2027, 09:00)
+                    var regTarget = parseLocalDateTime(state.regDate, [2027, 0, 11, 9, 0]);
+                    var regDiff = regTarget - now;
+
+                    if (isNaN(regTarget) || regDiff <= 0) {
+                        setText("reg-days", "000");
+                        setText("reg-hours", "00");
+                        setText("reg-mins", "00");
+                        setText("reg-secs", "00");
+                        setText("top-reg-compact", "ABERTAS!");
+                    } else {
+                        var rp = formatTimeParts(regDiff);
+                        setText("reg-days", rp.d);
+                        setText("reg-hours", rp.h);
+                        setText("reg-mins", rp.m);
+                        setText("reg-secs", rp.s);
+                        setText("top-reg-compact", rp.dRaw + "d " + rp.h + "h " + rp.m + "m " + rp.s + "s");
+                    }
+
+                    // Aviso automático na véspera (10 Jan 2027 ou dentro de 33h antes da abertura de 11 Jan 09:00)
+                    var isJan10 = (nowObj.getFullYear() === 2027 && nowObj.getMonth() === 0 && nowObj.getDate() === 10);
+                    var isWithinEveWindow = (regDiff > 0 && regDiff <= 33 * 3600000);
+                    var showEveBanner = Boolean(state.forceRegEveAlert || isJan10 || isWithinEveWindow);
+
+                    var bannerEl = document.getElementById("reg-eve-banner");
+                    if (bannerEl) {
+                        bannerEl.classList.toggle("hidden", !showEveBanner);
+                    }
+
+                    // 2) Contador Partida da Prova (12 Jun 2027, 07:00)
+                    var target = parseLocalDateTime(state.startDate, [2027, 5, 12, 7, 0]);
+                    var diff = target - now;
+
+                    if (isNaN(target) || diff <= 0) {
+                        setText("cd-days", "000");
+                        setText("cd-hours", "00");
+                        setText("cd-mins", "00");
+                        setText("cd-secs", "00");
+                        setText("top-cd-compact", "EM PROVA!");
+                    } else {
+                        var pp = formatTimeParts(diff);
+                        setText("cd-days", pp.d);
+                        setText("cd-hours", pp.h);
+                        setText("cd-mins", pp.m);
+                        setText("cd-secs", pp.s);
+                        setText("top-cd-compact", pp.dRaw + "d " + pp.h + "h " + pp.m + "m " + pp.s + "s");
+                    }
+                } catch (err) {}
+            }
+
+            function downloadRegistrationIcs() {
+                var icsContent = [
+                    "BEGIN:VCALENDAR",
+                    "VERSION:2.0",
+                    "PRODID:-//The Grand Escape Hub//PT",
+                    "BEGIN:VEVENT",
+                    "UID:grand-escape-reg-eve-2027@bikepackinghub",
+                    "DTSTAMP:20261208T140000Z",
+                    "DTSTART:20270110T090000",
+                    "DTEND:20270110T093000",
+                    "SUMMARY:⚠️ Véspera Inscrição The Grand Escape (Abre amanhã 11 Jan às 09:00)",
+                    "DESCRIPTION:Amanhã às 09:00 abrem as inscrições para a The Grand Escape (Udine 12 Jun 2027). Confirmar cartão de pagamento, dados pessoais e licença/seguro.",
+                    "BEGIN:VALARM",
+                    "TRIGGER:-PT0M",
+                    "ACTION:DISPLAY",
+                    "DESCRIPTION:Véspera de Inscrição The Grand Escape!",
+                    "END:VALARM",
+                    "END:VEVENT",
+                    "BEGIN:VEVENT",
+                    "UID:grand-escape-reg-open-2027@bikepackinghub",
+                    "DTSTAMP:20261208T140000Z",
+                    "DTSTART:20270111T085000",
+                    "DTEND:20270111T093000",
+                    "SUMMARY:🏁 ABERTURA INSCRIÇÕES The Grand Escape (09:00)",
+                    "DESCRIPTION:Abertura oficial das inscrições The Grand Escape!",
+                    "BEGIN:VALARM",
+                    "TRIGGER:-PT10M",
+                    "ACTION:DISPLAY",
+                    "DESCRIPTION:Inscrições The Grand Escape abrem em 10 minutos!",
+                    "END:VALARM",
+                    "END:VEVENT",
+                    "END:VCALENDAR"
+                ].join("\r\n");
+
+                var blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = url;
+                a.download = "alerta-inscricao-grand-escape-10-11-jan-2027.ics";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("Ficheiro .ics criado! Abre-o para adicionar os alarmes de 10 e 11 Jan ao teu calendário.");
+            }
+
+            function renderResumo() {
+                var totalDist = state.gpxData
+                    ? state.gpxData.distanceKm
+                    : state.stages.reduce(function (acc, s) { return acc + (Number(s.distance) || 0); }, 0);
+                var totalEle = state.gpxData
+                    ? state.gpxData.elevationGain
+                    : state.stages.reduce(function (acc, s) { return acc + (Number(s.elevation) || 0); }, 0);
+                var stagesDone = state.stages.filter(function (s) { return s.done; }).length;
+                var stagesPct = state.stages.length ? Math.round((stagesDone / state.stages.length) * 100) : 0;
+
+                document.getElementById("kpi-dist").textContent = "~" + Math.round(totalDist) + " km";
+                document.getElementById("kpi-ele").textContent = "~" + totalEle.toLocaleString("pt-PT") + " m D+ (3,5 dias • " + state.stages.length + " etapas)";
+                document.getElementById("kpi-stages-bar").style.width = stagesPct + "%";
+
+                var totalEst = state.expenses.reduce(function (acc, e) { return acc + (Number(e.estimated) || 0); }, 0);
+                var totalPaid = state.expenses.filter(function (e) { return e.paid; }).reduce(function (acc, e) { return acc + (Number(e.paidAmount) || Number(e.estimated) || 0); }, 0);
+                var budgetPct = Math.min(100, Math.round((totalPaid / state.budgetLimit) * 100));
+
+                document.getElementById("kpi-budget-main").textContent = formatEur(totalPaid);
+                document.getElementById("kpi-budget-sub").textContent = "Est. " + formatEur(totalEst) + " / Teto " + state.budgetLimit + " €";
+                document.getElementById("kpi-budget-bar").style.width = budgetPct + "%";
+
+                document.getElementById("kpi-box-storage-sub").textContent = state.boxStorageConfirmed
+                    ? "Estadias OK • Guarda caixa Udine CONFIRMADA ✓"
+                    : "Estadias OK • Confirmar guarda caixa Udine";
+
+                var totalGear = state.gear.length;
+                var packedGear = state.gear.filter(function (g) { return g.packed; }).length;
+                var gearPct = totalGear ? Math.round((packedGear / totalGear) * 100) : 0;
+                var totalWeightGrams = state.gear.reduce(function (acc, g) { return acc + (Number(g.weight) || 0); }, 0);
+
+                document.getElementById("kpi-gear-weight").textContent = (totalWeightGrams / 1000).toFixed(2).replace(".", ",") + " kg";
+                document.getElementById("kpi-gear-count").textContent = packedGear + "/" + totalGear + " itens prontos (" + gearPct + "%)";
+                document.getElementById("kpi-gear-bar").style.width = gearPct + "%";
+
+                // Marcos de Preparação
+                var msHtml = state.milestones.map(function (ms) {
+                    return '<div class="milestone-item ' + (ms.done ? "done" : "") + '">' +
+                        '<div style="display:flex; align-items:flex-start; gap:0.65rem; min-width:0;">' +
+                            '<input type="checkbox" class="checkbox-custom" data-action="toggle-milestone" data-id="' + ms.id + '" ' + (ms.done ? "checked" : "") + '>' +
+                            '<div>' +
+                                '<div class="ms-title" style="font-size:0.84rem; font-weight:700;">' + escapeHtml(ms.title) + '</div>' +
+                                '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:0.4rem;">' +
+                                    '<span>📅 ' + escapeHtml(ms.date) + '</span>' +
+                                    (ms.priority === "high" ? '<span class="badge badge-red">Crítico</span>' : '<span class="badge badge-orange">Treino / Teste</span>') +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button class="btn-icon danger" data-action="delete-milestone" data-id="' + ms.id + '" title="Eliminar">🗑️</button>' +
+                    '</div>';
+                }).join("");
+                document.getElementById("milestones-container").innerHTML = msHtml || '<p class="text-muted" style="font-size:0.8rem;">Sem marcos registados.</p>';
+
+                var notesEl = document.getElementById("quick-notes");
+                if (document.activeElement !== notesEl) {
+                    notesEl.value = state.quickNotes || "";
+                }
+            }
+
+            // =================================================================
+            // 5. MAPA & ETAPAS COM PONTOS DE APOIO (ABA 2)
+            // =================================================================
+            function initOrRefreshMap() {
+                var leafletContainer = document.getElementById("leaflet-map");
+                var svgFallback = document.getElementById("svg-fallback-map");
+
+                if (typeof window.L === "undefined") {
+                    leafletContainer.classList.add("hidden");
+                    svgFallback.classList.remove("hidden");
+                    return;
+                }
+
+                try {
+                    svgFallback.classList.add("hidden");
+                    leafletContainer.classList.remove("hidden");
+
+                    if (!leafletMap) {
+                        leafletMap = window.L.map("leaflet-map").setView([46.05, 13.68], 8);
+                        window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                            attribution: "&copy; OpenStreetMap"
+                        }).addTo(leafletMap);
+                    } else {
+                        leafletMap.invalidateSize();
+                    }
+
+                    if (leafletLayer) leafletMap.removeLayer(leafletLayer);
+                    leafletLayer = window.L.layerGroup().addTo(leafletMap);
+
+                    if (state.gpxData && state.gpxData.coords && state.gpxData.coords.length > 0) {
+                        var poly = window.L.polyline(state.gpxData.coords, { color: "#06b6d4", weight: 4 }).addTo(leafletLayer);
+                        leafletMap.fitBounds(poly.getBounds(), { padding: [20, 20] });
+                    } else {
+                        var pts = [
+                            { c: [46.0711, 13.2346], t: "<b>Udine (IT)</b><br>Partida (12 Jun) &amp; Chegada (15 Jun)" },
+                            { c: [46.3380, 13.5524], t: "<b>Bovec (SI)</b><br>Fim Etapa 1 (~135 km | +2.100 m)" },
+                            { c: [45.7749, 14.2137], t: "<b>Postojna (SI)</b><br>Fim Etapa 2 (~165 km | +2.200 m)" },
+                            { c: [45.9558, 13.6492], t: "<b>Nova Gorica (SI)</b><br>Fim Etapa 3 (~150 km | +1.800 m)" }
+                        ];
+                        var loop = [];
+                        for (var i = 0; i < pts.length; i++) {
+                            window.L.marker(pts[i].c).addTo(leafletLayer).bindPopup(pts[i].t);
+                            loop.push(pts[i].c);
+                        }
+                        loop.push(pts[0].c);
+                        var defaultLine = window.L.polyline(loop, { color: "#06b6d4", weight: 4, dashArray: "8, 8" }).addTo(leafletLayer);
+                        leafletMap.fitBounds(defaultLine.getBounds(), { padding: [25, 25] });
+                    }
+                } catch (err) {
+                    leafletContainer.classList.add("hidden");
+                    svgFallback.classList.remove("hidden");
+                }
+            }
+
+            function renderTrack() {
+                var statusEl = document.getElementById("gpx-status");
+                var clearBtn = document.getElementById("btn-clear-gpx");
+                var statsBox = document.getElementById("gpx-stats");
+
+                if (state.gpxData) {
+                    statusEl.textContent = "Ficheiro GPX ativo: " + state.gpxData.name;
+                    clearBtn.classList.remove("hidden");
+                    statsBox.classList.remove("hidden");
+                    document.getElementById("gpx-dist-val").textContent = state.gpxData.distanceKm + " km";
+                    document.getElementById("gpx-ele-val").textContent = state.gpxData.elevationGain + " m";
+                    document.getElementById("gpx-pts-val").textContent = state.gpxData.pointsCount;
+                } else {
+                    statusEl.textContent = "A exibir circuito oficial Udine ➔ Bovec ➔ Postojna ➔ Nova Gorica ➔ Udine. Carrega o .gpx quando disponível.";
+                    clearBtn.classList.add("hidden");
+                    statsBox.classList.add("hidden");
+                }
+
+                var html = state.stages.map(function (st, idx) {
+                    return '<div class="stage-card ' + (st.done ? "completed" : "") + '">' +
+                        '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem;">' +
+                            '<div style="display:flex; align-items:flex-start; gap:0.75rem;">' +
+                                '<button class="stage-num" data-action="toggle-stage" data-id="' + st.id + '" title="Marcar etapa concluída">' +
+                                    (st.done ? "✓" : "#" + (idx + 1)) +
+                                '</button>' +
+                                '<div>' +
+                                    '<h4 style="font-size:0.95rem; font-weight:800;">' + escapeHtml(st.name) + '</h4>' +
+                                    '<div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.35rem;">' +
+                                        '<span class="badge badge-blue mono">~' + st.distance + ' km</span>' +
+                                        '<span class="badge badge-purple mono">~' + st.elevation + ' m D+</span>' +
+                                        '<span class="badge badge-orange mono">~' + (st.hours || 7) + 'h selim</span>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div style="display:flex; gap:0.25rem;">' +
+                                '<button class="btn-icon" data-action="edit-stage" data-id="' + st.id + '" title="Editar Etapa & Pontos de Apoio">✏️</button>' +
+                                '<button class="btn-icon danger" data-action="delete-stage" data-id="' + st.id + '" title="Eliminar">🗑️</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="stage-support-grid">' +
+                            '<div><strong>🏔️ Pontos-Chave:</strong> ' + escapeHtml(st.poi || "—") + '</div>' +
+                            '<div><strong>💧 Água / Fontes:</strong> ' + escapeHtml(st.supportWater || "—") + '</div>' +
+                            '<div><strong>🛒 Supermercados &amp; Bike Shops:</strong> ' + escapeHtml(st.supportShops || "—") + '</div>' +
+                            '<div><strong>📝 Notas:</strong> ' + escapeHtml(st.notes || "—") + '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join("");
+
+                document.getElementById("stages-container").innerHTML = html;
+            }
+
+            // =================================================================
+            // 6. VIAGEM, ESTADIAS, GOOGLE MAPS & GUARDA DA CAIXA (ABA 3)
+            // =================================================================
+            function renderViagem() {
+                var filterBtns = document.querySelectorAll("#travel-filters .filter-pill");
+                for (var i = 0; i < filterBtns.length; i++) {
+                    filterBtns[i].classList.toggle("active", filterBtns[i].getAttribute("data-filter") === travelFilter);
+                }
+
+                var filtered = travelFilter === "ALL"
+                    ? state.travel
+                    : state.travel.filter(function (t) { return t.kind === travelFilter; });
+
+                var html = filtered.map(function (item) {
+                    var isEstadia = item.kind === "Estadia";
+                    var statusBadge = item.status === "Confirmado"
+                        ? '<span class="badge badge-emerald">✓ Confirmado</span>'
+                        : '<span class="badge badge-orange">⏳ ' + escapeHtml(item.status) + '</span>';
+
+                    var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(item.mapsQuery || item.location);
+
+                    var boxBanner = "";
+                    if (item.isUdineBoxHub) {
+                        boxBanner = '<div class="box-storage-banner">' +
+                            '<div><strong>📦 Guarda da Caixa &lt; 120 cm (12 a 15 Jun):</strong> ' +
+                                (state.boxStorageConfirmed
+                                    ? '<span class="text-emerald" style="font-weight:800;">CONFIRMADA pelo alojamento ✓</span>'
+                                    : '<span style="color:#fdba74; font-weight:700;">Pendente confirmação escrita</span>') +
+                            '</div>' +
+                            '<button class="btn btn-secondary btn-sm" data-action="toggle-box-storage">' +
+                                (state.boxStorageConfirmed ? 'Marcar Pendente' : '✓ Confirmar Guarda') +
+                            '</button>' +
+                        '</div>';
+                    }
+
+                    return '<div class="timeline-item ' + (isEstadia ? "estadia" : "") + '">' +
+                        '<div class="timeline-dot"></div>' +
+                        '<div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:0.5rem;">' +
+                            '<div>' +
+                                '<span style="font-size:0.72rem; font-weight:700; color:var(--accent-orange); text-transform:uppercase;">' +
+                                    (isEstadia ? "🛏️ " : "✈️ ") + escapeHtml(item.dateLabel) + ' • ' + escapeHtml(item.kind) +
+                                '</span>' +
+                                '<h4 style="font-size:0.95rem; font-weight:800; margin-top:2px;">' + escapeHtml(item.title) + '</h4>' +
+                            '</div>' +
+                            '<div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+                                statusBadge +
+                                '<a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" title="Abrir no Google Maps">📍 Maps</a>' +
+                                '<button class="btn-icon" data-action="edit-travel" data-id="' + item.id + '" title="Editar">✏️</button>' +
+                                '<button class="btn-icon danger" data-action="delete-travel" data-id="' + item.id + '" title="Eliminar">🗑️</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle);">' +
+                            '<div><strong>📍 Local:</strong> ' + escapeHtml(item.location) + '</div>' +
+                            (item.notes ? '<div style="margin-top:3px;"><strong>ℹ️ Notas:</strong> ' + escapeHtml(item.notes) + '</div>' : '') +
+                        '</div>' +
+                        boxBanner +
+                    '</div>';
+                }).join("");
+
+                document.getElementById("travel-container").innerHTML = html || '<p class="text-muted">Sem registos neste filtro.</p>';
+            }
+
+            // =================================================================
+            // 7. CUSTOS & ORÇAMENTO (ABA 4)
+            // =================================================================
+            function renderCustos() {
+                var totalEst = state.expenses.reduce(function (acc, e) { return acc + (Number(e.estimated) || 0); }, 0);
+                var totalPaid = state.expenses.filter(function (e) { return e.paid; }).reduce(function (acc, e) { return acc + (Number(e.paidAmount) || Number(e.estimated) || 0); }, 0);
+                var totalUnpaid = state.expenses.filter(function (e) { return !e.paid; }).reduce(function (acc, e) { return acc + (Number(e.estimated) || 0); }, 0);
+                var margin = state.budgetLimit - totalEst;
+
+                document.getElementById("fin-est-total").textContent = formatEur(totalEst);
+                document.getElementById("fin-paid-total").textContent = formatEur(totalPaid);
+                document.getElementById("fin-unpaid-total").textContent = formatEur(totalUnpaid);
+                document.getElementById("fin-margin-total").textContent = formatEur(margin);
+
+                var pctPaid = Math.min(100, Math.round((totalPaid / state.budgetLimit) * 100));
+                var pctEst = Math.min(100, Math.round((totalEst / state.budgetLimit) * 100));
+                document.getElementById("fin-bar-pct").textContent = pctPaid + "% pago / " + pctEst + "% estimado";
+                document.getElementById("fin-bar-paid").style.width = pctPaid + "%";
+                document.getElementById("fin-bar-est").style.width = pctEst + "%";
+
+                var barsHtml = EXPENSE_CATEGORIES.map(function (cat) {
+                    var sum = state.expenses
+                        .filter(function (e) { return e.category === cat; })
+                        .reduce(function (acc, e) { return acc + (Number(e.estimated) || 0); }, 0);
+                    var pct = Math.min(100, Math.round((sum / state.budgetLimit) * 100));
+                    return '<div style="margin-bottom:0.65rem;">' +
+                        '<div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:3px;">' +
+                            '<span>' + escapeHtml(cat) + '</span>' +
+                            '<strong class="mono">' + formatEur(sum) + '</strong>' +
+                        '</div>' +
+                        '<div class="progress-track" style="margin-top:0;">' +
+                            '<div class="progress-fill" style="width:' + pct + '%; background:var(--accent-orange);"></div>' +
+                        '</div>' +
+                    '</div>';
+                }).join("");
+                document.getElementById("budget-categories-bars").innerHTML = barsHtml;
+
+                var listHtml = state.expenses.map(function (exp) {
+                    var valShown = exp.paid ? (Number(exp.paidAmount) || Number(exp.estimated)) : Number(exp.estimated);
+                    return '<div class="list-row">' +
+                        '<div style="display:flex; align-items:center; gap:0.65rem; min-width:0;">' +
+                            '<input type="checkbox" class="checkbox-custom" data-action="toggle-expense" data-id="' + exp.id + '" ' + (exp.paid ? "checked" : "") + ' title="Alternar Pago/Pendente">' +
+                            '<div style="min-width:0;">' +
+                                '<div style="font-size:0.84rem; font-weight:700;">' + escapeHtml(exp.title) + '</div>' +
+                                '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">' +
+                                    '<span class="badge badge-blue">' + escapeHtml(exp.category) + '</span> ' +
+                                    '<span>Estimado: ' + formatEur(exp.estimated) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="display:flex; align-items:center; gap:0.45rem; flex-shrink:0;">' +
+                            '<div style="text-align:right;">' +
+                                '<div class="mono" style="font-size:0.86rem; font-weight:800; color:' + (exp.paid ? "var(--accent-emerald)" : "var(--text-main)") + ';">' +
+                                    formatEur(valShown) +
+                                '</div>' +
+                                '<span style="font-size:0.68rem; font-weight:700; color:' + (exp.paid ? "var(--accent-emerald)" : "#fdba74") + ';">' +
+                                    (exp.paid ? "PAGO" : "PENDENTE") +
+                                '</span>' +
+                            '</div>' +
+                            '<button class="btn-icon" data-action="edit-expense" data-id="' + exp.id + '" title="Editar">✏️</button>' +
+                            '<button class="btn-icon danger" data-action="delete-expense" data-id="' + exp.id + '" title="Eliminar">🗑️</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join("");
+                document.getElementById("expenses-container").innerHTML = listHtml;
+            }
+
+            // =================================================================
+            // 8. CALCULADORA DE NUTRIÇÃO & GÉIS CASEIROS (ABA 5)
+            // =================================================================
+            function renderNutricao() {
+                var n = state.nutrition;
+                var cHourEl = document.getElementById("nutri-carbs-hour");
+                var cGelEl = document.getElementById("nutri-carbs-gel");
+                var bHourEl = document.getElementById("nutri-bidons-hour");
+
+                if (document.activeElement !== cHourEl) cHourEl.value = n.carbsPerHour;
+                if (document.activeElement !== cGelEl) cGelEl.value = n.carbsPerGel;
+                if (document.activeElement !== bHourEl) bHourEl.value = n.bidonsPerHour;
+
+                var totalCarbsAll = 0;
+                var totalGelsAll = 0;
+                var totalBidonsAll = 0;
+
+                var cardsHtml = state.stages.map(function (st) {
+                    var hrs = Number(st.hours) || Math.max(2, Math.round((st.distance / 20) * 10) / 10);
+                    var carbsNeeded = Math.round(hrs * n.carbsPerHour);
+                    var gelsNeeded = Math.ceil(carbsNeeded / Math.max(10, n.carbsPerGel));
+                    var bidonsNeeded = Math.ceil(hrs * n.bidonsPerHour);
+                    var saltTabs = Math.ceil(hrs);
+
+                    totalCarbsAll += carbsNeeded;
+                    totalGelsAll += gelsNeeded;
+                    totalBidonsAll += bidonsNeeded;
+
+                    return '<div class="card" style="padding:1rem;">' +
+                        '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.75rem;">' +
+                            '<div>' +
+                                '<h4 style="font-size:0.92rem; font-weight:800;">' + escapeHtml(st.name) + '</h4>' +
+                                '<span style="font-size:0.74rem; color:var(--text-muted);">~' + st.distance + ' km • ~' + st.elevation + ' m D+ • Duração est.: <strong>' + hrs + 'h</strong></span>' +
+                            '</div>' +
+                            '<div style="display:flex; align-items:center; gap:0.35rem;">' +
+                                '<label style="font-size:0.72rem; color:var(--text-muted);">Horas:</label>' +
+                                '<input type="number" step="0.5" min="1" max="18" class="form-control mono" style="width:72px; padding:0.3rem 0.45rem;" data-action="change-stage-hours" data-id="' + st.id + '" value="' + hrs + '">' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="grid-4" style="margin-bottom:0;">' +
+                            '<div class="nutri-stat-pill">' +
+                                '<span style="font-size:0.68rem; color:var(--text-muted); display:block;">Hidratos Totais</span>' +
+                                '<strong class="mono text-orange" style="font-size:1.05rem;">' + carbsNeeded + ' g</strong>' +
+                            '</div>' +
+                            '<div class="nutri-stat-pill">' +
+                                '<span style="font-size:0.68rem; color:var(--text-muted); display:block;">Géis Caseiros (' + n.carbsPerGel + 'g)</span>' +
+                                '<strong class="mono text-emerald" style="font-size:1.05rem;">' + gelsNeeded + ' doses</strong>' +
+                            '</div>' +
+                            '<div class="nutri-stat-pill">' +
+                                '<span style="font-size:0.68rem; color:var(--text-muted); display:block;">Bidões Água (750ml)</span>' +
+                                '<strong class="mono text-blue" style="font-size:1.05rem;">' + bidonsNeeded + ' bidões</strong>' +
+                            '</div>' +
+                            '<div class="nutri-stat-pill">' +
+                                '<span style="font-size:0.68rem; color:var(--text-muted); display:block;">Pastilhas Sais / Eletrólitos</span>' +
+                                '<strong class="mono" style="font-size:1.05rem; color:#d8b4fe;">' + saltTabs + ' unid.</strong>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join("");
+
+                var summaryBanner = '<div class="card" style="background:var(--bg-card-alt); border-color:rgba(6,182,212,0.4);">' +
+                    '<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">' +
+                        '<div>' +
+                            '<span style="font-size:0.74rem; font-weight:700; color:var(--accent-orange); text-transform:uppercase;">Total Acumulado da Prova (4 Etapas)</span>' +
+                            '<div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">Quantidade total de pó a preparar em saquetas antes de sair de Portugal:</div>' +
+                        '</div>' +
+                        '<div style="display:flex; gap:1rem; flex-wrap:wrap;">' +
+                            '<div><span style="font-size:0.7rem; color:var(--text-muted); display:block;">Hidratos Totais</span><strong class="mono text-orange">' + totalCarbsAll + ' g</strong></div>' +
+                            '<div><span style="font-size:0.7rem; color:var(--text-muted); display:block;">Saquetas/Géis</span><strong class="mono text-emerald">' + totalGelsAll + ' doses</strong></div>' +
+                            '<div><span style="font-size:0.7rem; color:var(--text-muted); display:block;">Água Total</span><strong class="mono text-blue">' + totalBidonsAll + ' bidões</strong></div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+                document.getElementById("nutri-stages-container").innerHTML = summaryBanner + cardsHtml;
+                document.getElementById("nutri-recipe-display").textContent = n.recipeText;
+                document.getElementById("nutri-strategy-display").textContent = n.strategyText;
+            }
+
+            // =================================================================
+            // 9. MATERIAL & GUIA CAIXA < 120 CM (ABA 6)
+            // =================================================================
+            function renderMaterial() {
+                var total = state.gear.length;
+                var packed = state.gear.filter(function (g) { return g.packed; }).length;
+                var pct = total ? Math.round((packed / total) * 100) : 0;
+                var totalWeight = state.gear.reduce(function (acc, g) { return acc + (Number(g.weight) || 0); }, 0);
+
+                document.getElementById("gear-summary-count").textContent = packed + " / " + total + " itens (" + pct + "%)";
+                document.getElementById("gear-summary-weight").textContent = totalWeight + " g (" + (totalWeight / 1000).toFixed(2).replace(".", ",") + " kg)";
+
+                // Guia Passo-a-Passo Caixa < 120 cm
+                var boxDone = state.boxSteps.filter(function (b) { return b.done; }).length;
+                document.getElementById("box-steps-badge").textContent = boxDone + "/" + state.boxSteps.length + " passos";
+
+                var boxHtml = state.boxSteps.map(function (bx, i) {
+                    return '<label class="list-row" style="padding:0.55rem 0.25rem; cursor:pointer; justify-content:flex-start;">' +
+                        '<input type="checkbox" class="checkbox-custom" data-action="toggle-box-step" data-id="' + bx.id + '" ' + (bx.done ? "checked" : "") + '>' +
+                        '<span style="font-size:0.82rem; ' + (bx.done ? "text-decoration:line-through; color:var(--text-muted);" : "font-weight:600;") + '">' +
+                            '<strong class="mono text-orange" style="margin-right:4px;">' + (i + 1) + '.</strong>' + escapeHtml(bx.text) +
+                        '</span>' +
+                    '</label>';
+                }).join("");
+                document.getElementById("box-steps-container").innerHTML = boxHtml;
+
+                // Filtros
+                var filtersHtml = '<button class="filter-pill ' + (gearFilter === "ALL" ? "active" : "") + '" data-gear-filter="ALL">Todas as Bolsas</button>' +
+                    GEAR_CATEGORIES.map(function (cat) {
+                        var shortName = cat.split(" (")[0];
+                        return '<button class="filter-pill ' + (gearFilter === cat ? "active" : "") + '" data-gear-filter="' + escapeHtml(cat) + '">' + escapeHtml(shortName) + '</button>';
+                    }).join("");
+                document.getElementById("gear-filters").innerHTML = filtersHtml;
+
+                // Grupos por Bolsa
+                var catsToRender = gearFilter === "ALL" ? GEAR_CATEGORIES : [gearFilter];
+                var groupsHtml = catsToRender.map(function (cat) {
+                    var items = state.gear.filter(function (g) { return g.category === cat; });
+                    var catWeight = items.reduce(function (acc, g) { return acc + (Number(g.weight) || 0); }, 0);
+                    var catPacked = items.filter(function (g) { return g.packed; }).length;
+
+                    var rows = items.map(function (it) {
+                        return '<div class="list-row">' +
+                            '<label style="display:flex; align-items:center; gap:0.65rem; cursor:pointer; flex:1; min-width:0;">' +
+                                '<input type="checkbox" class="checkbox-custom" data-action="toggle-gear" data-id="' + it.id + '" ' + (it.packed ? "checked" : "") + '>' +
+                                '<span style="font-size:0.84rem; ' + (it.packed ? "text-decoration:line-through; color:var(--text-muted);" : "font-weight:600;") + '">' +
+                                    escapeHtml(it.name) +
+                                '</span>' +
+                            '</label>' +
+                            '<div style="display:flex; align-items:center; gap:0.45rem; flex-shrink:0;">' +
+                                '<span class="badge badge-orange mono">' + it.weight + 'g</span>' +
+                                '<button class="btn-icon danger" data-action="delete-gear" data-id="' + it.id + '" title="Eliminar">🗑️</button>' +
+                            '</div>' +
+                        '</div>';
+                    }).join("");
+
+                    return '<div class="card" style="padding:0; overflow:hidden;">' +
+                        '<div class="group-header">' +
+                            '<span>🎒 ' + escapeHtml(cat) + '</span>' +
+                            '<span class="mono" style="font-size:0.75rem; color:var(--text-muted);">' + catPacked + '/' + items.length + ' • ' + catWeight + 'g</span>' +
+                        '</div>' +
+                        (rows || '<div style="padding:0.85rem; font-size:0.8rem; color:var(--text-muted);">Sem itens nesta categoria.</div>') +
+                    '</div>';
+                }).join("");
+
+                document.getElementById("gear-container").innerHTML = groupsHtml;
+            }
+
+            // =================================================================
+            // 10. MODAIS ESPECIAIS: CARTÃO SOS & PONTO DE SITUAÇÃO WHATSAPP
+            // =================================================================
+            function openSosModal() {
+                var s = state.sos;
+                openModal("🆘 Cartão SOS & Emergência (Modo Offline)",
+                    '<div style="background:var(--accent-red-bg); border:1px solid rgba(239,68,68,0.4); border-radius:var(--radius-md); padding:0.85rem; margin-bottom:1rem; display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">' +
+                        '<div>' +
+                            '<div style="font-size:0.72rem; font-weight:800; color:#fca5a5; text-transform:uppercase;">Emergência Europa (Itália / Eslovénia)</div>' +
+                            '<div style="font-size:1.35rem; font-weight:900; color:#fff;" class="mono">Número 112</div>' +
+                        '</div>' +
+                        '<a href="tel:112" class="btn btn-sos">📞 Ligar 112</a>' +
+                    '</div>' +
+                    '<form id="form-sos">' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Contacto Emergência</label><input class="form-control" id="sos-name" value="' + escapeHtml(s.contactName) + '"></div>' +
+                            '<div class="form-group"><label>Telefone Emergência</label><input class="form-control mono" id="sos-phone" value="' + escapeHtml(s.contactPhone) + '"></div>' +
+                        '</div>' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Grupo Sanguíneo</label><input class="form-control mono" id="sos-blood" value="' + escapeHtml(s.bloodType) + '"></div>' +
+                            '<div class="form-group"><label>Ligar Contacto</label><a href="tel:' + escapeHtml(s.contactPhone.replace(/\s+/g, "")) + '" class="btn btn-secondary" style="width:100%;">📞 Ligar ' + escapeHtml(s.contactName) + '</a></div>' +
+                        '</div>' +
+                        '<div class="form-group"><label>Apólice Seguro Desportivo / Viagem</label><input class="form-control" id="sos-policy" value="' + escapeHtml(s.insurancePolicy) + '"></div>' +
+                        '<div class="form-group"><label>Alergias / Notas Médicas</label><input class="form-control" id="sos-allergies" value="' + escapeHtml(s.allergies) + '"></div>' +
+                        '<div class="modal-footer">' +
+                            '<button type="submit" class="btn btn-primary">Guardar Dados SOS</button>' +
+                        '</div>' +
+                    '</form>'
+                );
+                document.getElementById("form-sos").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    state.sos = {
+                        contactName: document.getElementById("sos-name").value,
+                        contactPhone: document.getElementById("sos-phone").value,
+                        bloodType: document.getElementById("sos-blood").value,
+                        insurancePolicy: document.getElementById("sos-policy").value,
+                        allergies: document.getElementById("sos-allergies").value,
+                        emergencyNumber: "112"
+                    };
+                    saveState();
+                    closeModal();
+                    showToast("Cartão SOS atualizado!");
+                };
+            }
+
+            function openWhatsAppModal() {
+                var presets = [
+                    { label: "✈️ Chegada a Udine (11 Jun)", text: "Olá! Já cheguei a Udine com a bicicleta e a caixa está segura no alojamento. Tudo pronto para amanhã!" },
+                    { label: "🏁 Partida Oficial (12 Jun - 07:00)", text: "Bom dia! Acabei de arrancar de Udine na The Grand Escape. Rumo a Bovec!" },
+                    { label: "✅ Etapa 1 Concluída — Bovec (SI)", text: "Cheguei a Bovec! Etapa 1 concluída (~135 km / +2.100m D+). Tudo bem comigo e com a bicicleta, já estou no alojamento." },
+                    { label: "✅ Etapa 2 Concluída — Postojna (SI)", text: "Cheguei a Postojna! Etapa 2 concluída (~165 km / +2.200m D+). Tudo impecável, agora descansar para amanhã." },
+                    { label: "✅ Etapa 3 Concluída — Nova Gorica (SI)", text: "Cheguei a Nova Gorica! Etapa 3 concluída (~150 km / +1.800m D+). Falta apenas a última manhã até Udine!" },
+                    { label: "🏆 Meta Alcançada — Udine (IT)", text: "MISSÃO CUMPRIDA! Cheguei a Udine e concluí a The Grand Escape (~550 km / ~7.000m D+). Tudo bem comigo e já recuperei a caixa da bicicleta!" }
+                ];
+
+                var optionsHtml = presets.map(function (p, i) {
+                    return '<option value="' + i + '">' + escapeHtml(p.label) + '</option>';
+                }).join("");
+
+                openModal("📲 Enviar Ponto de Situação (WhatsApp)",
+                    '<div class="form-group">' +
+                        '<label>Escolher Marco / Etapa</label>' +
+                        '<select class="form-control" id="wa-preset-select">' + optionsHtml + '</select>' +
+                    '</div>' +
+                    '<div class="form-group">' +
+                        '<label>Mensagem Pré-Formatada (editável)</label>' +
+                        '<textarea class="form-control" id="wa-message-text" rows="4">' + escapeHtml(presets[0].text) + '</textarea>' +
+                    '</div>' +
+                    '<div style="margin-bottom:0.85rem;">' +
+                        '<button type="button" class="btn btn-secondary btn-sm" id="btn-wa-gps">📍 Anexar Localização GPS Atual</button>' +
+                        '<span id="wa-gps-status" style="font-size:0.72rem; color:var(--text-muted); margin-left:0.5rem;"></span>' +
+                    '</div>' +
+                    '<div class="modal-footer">' +
+                        '<button type="button" class="btn btn-secondary" id="btn-wa-copy">📋 Copiar Texto</button>' +
+                        '<a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa-solid" id="btn-wa-send">📲 Abrir WhatsApp</a>' +
+                    '</div>'
+                );
+
+                var selectEl = document.getElementById("wa-preset-select");
+                var textEl = document.getElementById("wa-message-text");
+                var sendLink = document.getElementById("btn-wa-send");
+
+                function updateWaHref() {
+                    var phoneClean = (state.sos.contactPhone || "").replace(/[^0-9]/g, "");
+                    var encoded = encodeURIComponent(textEl.value);
+                    sendLink.href = phoneClean
+                        ? "https://wa.me/" + phoneClean + "?text=" + encoded
+                        : "https://wa.me/?text=" + encoded;
+                }
+
+                selectEl.onchange = function () {
+                    textEl.value = presets[Number(selectEl.value)].text;
+                    updateWaHref();
+                };
+                textEl.oninput = updateWaHref;
+                updateWaHref();
+
+                document.getElementById("btn-wa-gps").onclick = function () {
+                    var statusSpan = document.getElementById("wa-gps-status");
+                    if (!navigator.geolocation) {
+                        statusSpan.textContent = "GPS não suportado neste dispositivo.";
+                        return;
+                    }
+                    statusSpan.textContent = "A obter coordenadas...";
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        var lat = pos.coords.latitude.toFixed(5);
+                        var lon = pos.coords.longitude.toFixed(5);
+                        textEl.value += "\n📍 Localização: https://maps.google.com/?q=" + lat + "," + lon;
+                        updateWaHref();
+                        statusSpan.textContent = "Coordenadas anexadas ✓";
+                    }, function () {
+                        statusSpan.textContent = "Não foi possível obter GPS (verifica permissões).";
+                    }, { timeout: 8000 });
+                };
+
+                document.getElementById("btn-wa-copy").onclick = function () {
+                    textEl.select();
+                    try {
+                        document.execCommand("copy");
+                        showToast("Mensagem copiada para a área de transferência!");
+                    } catch (err) {
+                        showToast("Seleciona e copia o texto acima.");
+                    }
+                };
+            }
+
+            // =================================================================
+            // 11. TEMAS, RENDERIZAÇÃO GLOBAL & PARSER GPX
+            // =================================================================
+            function applyTheme(themeName) {
+                var valid = themeName || "alpine";
+                if (valid === "alpine") {
+                    document.documentElement.removeAttribute("data-theme");
+                } else {
+                    document.documentElement.setAttribute("data-theme", valid);
+                }
+                var sel = document.getElementById("theme-switcher");
+                if (sel && sel.value !== valid) sel.value = valid;
+            }
+
+            function renderAll() {
+                applyTheme(state.theme);
+                renderResumo();
+                renderTrack();
+                renderViagem();
+                renderCustos();
+                renderNutricao();
+                renderMaterial();
+            }
+
+            function haversineKm(lat1, lon1, lat2, lon2) {
+                var R = 6371;
+                var dLat = (lat2 - lat1) * Math.PI / 180;
+                var dLon = (lon2 - lon1) * Math.PI / 180;
+                var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+            }
+
+            function handleGpxFile(file) {
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        var parser = new DOMParser();
+                        var xml = parser.parseFromString(e.target.result, "text/xml");
+                        var trkpts = xml.querySelectorAll("trkpt");
+                        if (!trkpts || trkpts.length === 0) {
+                            showToast("Nenhum ponto GPS encontrado no ficheiro .gpx");
+                            return;
+                        }
+                        var coords = [];
+                        var dist = 0;
+                        var eleGain = 0;
+                        var pLat = null, pLon = null, pEle = null;
+
+                        for (var i = 0; i < trkpts.length; i++) {
+                            var lat = parseFloat(trkpts[i].getAttribute("lat"));
+                            var lon = parseFloat(trkpts[i].getAttribute("lon"));
+                            var eleEl = trkpts[i].querySelector("ele");
+                            var ele = eleEl ? parseFloat(eleEl.textContent) : null;
+
+                            if (!isNaN(lat) && !isNaN(lon)) {
+                                coords.push([lat, lon]);
+                                if (pLat !== null) dist += haversineKm(pLat, pLon, lat, lon);
+                                if (ele !== null && pEle !== null && (ele - pEle) > 0.5) eleGain += (ele - pEle);
+                                pLat = lat;
+                                pLon = lon;
+                                if (ele !== null) pEle = ele;
+                            }
+                        }
+
+                        state.gpxData = {
+                            name: file.name,
+                            distanceKm: Math.round(dist * 10) / 10,
+                            elevationGain: Math.round(eleGain),
+                            pointsCount: coords.length,
+                            coords: coords
+                        };
+                        saveState();
+                        initOrRefreshMap();
+                        showToast("Ficheiro GPX carregado com sucesso!");
+                    } catch (err) {
+                        showToast("Erro ao ler o ficheiro GPX.");
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // =================================================================
+            // 12. EVENT DELEGATION & HANDLERS DE FORMULÁRIOS
+            // =================================================================
+            document.addEventListener("click", function (e) {
+                var tabBtn = e.target.closest("[data-tab]");
+                if (tabBtn) {
+                    switchTab(tabBtn.getAttribute("data-tab"));
+                    return;
+                }
+
+                var gotoCard = e.target.closest("[data-goto]");
+                if (gotoCard) {
+                    switchTab(gotoCard.getAttribute("data-goto"));
+                    return;
+                }
+
+                var trFilterBtn = e.target.closest("#travel-filters [data-filter]");
+                if (trFilterBtn) {
+                    travelFilter = trFilterBtn.getAttribute("data-filter");
+                    renderViagem();
+                    return;
+                }
+
+                var grFilterBtn = e.target.closest("[data-gear-filter]");
+                if (grFilterBtn) {
+                    gearFilter = grFilterBtn.getAttribute("data-gear-filter");
+                    renderMaterial();
+                    return;
+                }
+
+                var actionEl = e.target.closest("[data-action]");
+                if (!actionEl) return;
+
+                var action = actionEl.getAttribute("data-action");
+                var id = actionEl.getAttribute("data-id");
+
+                if (action === "delete-milestone") {
+                    state.milestones = state.milestones.filter(function (m) { return m.id !== id; });
+                    saveState();
+                    showToast("Marco removido.");
+                } else if (action === "toggle-stage") {
+                    var st = state.stages.find(function (s) { return s.id === id; });
+                    if (st) st.done = !st.done;
+                    saveState();
+                } else if (action === "delete-stage") {
+                    state.stages = state.stages.filter(function (s) { return s.id !== id; });
+                    saveState();
+                    showToast("Etapa eliminada.");
+                } else if (action === "edit-stage") {
+                    openStageForm(id);
+                } else if (action === "toggle-box-storage") {
+                    state.boxStorageConfirmed = !state.boxStorageConfirmed;
+                    saveState();
+                    showToast(state.boxStorageConfirmed ? "Guarda da caixa em Udine confirmada!" : "Guarda da caixa marcada como pendente.");
+                } else if (action === "delete-travel") {
+                    state.travel = state.travel.filter(function (t) { return t.id !== id; });
+                    saveState();
+                    showToast("Registo eliminado.");
+                } else if (action === "edit-travel") {
+                    openTravelForm(id);
+                } else if (action === "delete-expense") {
+                    state.expenses = state.expenses.filter(function (x) { return x.id !== id; });
+                    saveState();
+                    showToast("Despesa eliminada.");
+                } else if (action === "edit-expense") {
+                    openExpenseForm(id);
+                } else if (action === "delete-gear") {
+                    state.gear = state.gear.filter(function (g) { return g.id !== id; });
+                    saveState();
+                    showToast("Item removido.");
+                }
+            });
+
+            document.addEventListener("change", function (e) {
+                var el = e.target;
+                var action = el.getAttribute("data-action");
+                var id = el.getAttribute("data-id");
+
+                if (el.id === "nutri-carbs-hour") {
+                    state.nutrition.carbsPerHour = Number(el.value) || 70;
+                    saveState();
+                    return;
+                }
+                if (el.id === "nutri-carbs-gel") {
+                    state.nutrition.carbsPerGel = Number(el.value) || 60;
+                    saveState();
+                    return;
+                }
+                if (el.id === "nutri-bidons-hour") {
+                    state.nutrition.bidonsPerHour = Number(el.value) || 1;
+                    saveState();
+                    return;
+                }
+
+                if (!action) return;
+
+                if (action === "toggle-milestone") {
+                    var ms = state.milestones.find(function (m) { return m.id === id; });
+                    if (ms) ms.done = el.checked;
+                    saveState();
+                } else if (action === "toggle-expense") {
+                    var exp = state.expenses.find(function (x) { return x.id === id; });
+                    if (exp) {
+                        exp.paid = el.checked;
+                        exp.paidAmount = exp.paid ? exp.estimated : 0;
+                    }
+                    saveState();
+                } else if (action === "toggle-gear") {
+                    var gr = state.gear.find(function (g) { return g.id === id; });
+                    if (gr) gr.packed = el.checked;
+                    saveState();
+                } else if (action === "toggle-box-step") {
+                    var bx = state.boxSteps.find(function (b) { return b.id === id; });
+                    if (bx) bx.done = el.checked;
+                    saveState();
+                } else if (action === "change-stage-hours") {
+                    var st = state.stages.find(function (s) { return s.id === id; });
+                    if (st) st.hours = Number(el.value) || 7;
+                    saveState();
+                }
+            });
+
+            // Notas com gravação automática
+            var notesTimer = null;
+            document.getElementById("quick-notes").addEventListener("input", function (e) {
+                state.quickNotes = e.target.value;
+                var stEl = document.getElementById("notes-status");
+                stEl.style.opacity = "1";
+                clearTimeout(notesTimer);
+                notesTimer = setTimeout(function () {
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+                    stEl.style.opacity = "0";
+                }, 800);
+            });
+
+            // Botões Topo: Tema, SOS, WhatsApp, Exportar, Importar, Reset & Alertas Inscrição
+            document.getElementById("theme-switcher").addEventListener("change", function (e) {
+                state.theme = e.target.value;
+                saveState();
+                showToast("Paleta de cores atualizada!");
+            });
+
+            document.getElementById("btn-download-ics").addEventListener("click", downloadRegistrationIcs);
+            document.getElementById("btn-banner-ics").addEventListener("click", downloadRegistrationIcs);
+
+            document.getElementById("btn-test-reg-alert").addEventListener("click", function () {
+                state.forceRegEveAlert = !state.forceRegEveAlert;
+                updateCountdown();
+                if (state.forceRegEveAlert && "Notification" in window && Notification.permission !== "denied") {
+                    Notification.requestPermission().then(function (perm) {
+                        if (perm === "granted") {
+                            new Notification("⚠️ Véspera de Inscrição — The Grand Escape", {
+                                body: "Amanhã, 11 de Janeiro às 09:00, abrem as inscrições! Prepara os dados hoje."
+                            });
+                        }
+                    });
+                }
+                showToast(state.forceRegEveAlert ? "Aviso de véspera (10 Jan) ativado no topo!" : "Pré-visualização do aviso ocultada.");
+            });
+
+            document.getElementById("btn-open-sos").addEventListener("click", openSosModal);
+            document.getElementById("btn-open-wa").addEventListener("click", openWhatsAppModal);
+
+            document.getElementById("btn-export").addEventListener("click", function () {
+                var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = url;
+                a.download = "grand-escape-2027-backup.json";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("Backup JSON exportado!");
+            });
+
+            document.getElementById("input-import").addEventListener("change", function (e) {
+                var file = e.target.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    try {
+                        var data = JSON.parse(ev.target.result);
+                        if (!data || !Array.isArray(data.stages)) throw new Error("Inválido");
+                        data.version = SCHEMA_VERSION;
+                        state = data;
+                        saveState();
+                        updateCountdown();
+                        if (activeTab === "track") initOrRefreshMap();
+                        showToast("Dados importados com sucesso!");
+                    } catch (err) {
+                        showToast("Ficheiro JSON inválido.");
+                    }
+                    e.target.value = "";
+                };
+                reader.readAsText(file);
+            });
+
+            document.getElementById("btn-reset").addEventListener("click", function () {
+                openModal("Repor Plano Oficial",
+                    '<p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:1rem;">' +
+                        'Desejas restaurar os dados originais do teu itinerário (Udine–Bovec–Postojna–Nova Gorica, estadias de 195,01 €, orçamento 1.500 €, nutrição e guia caixa &lt; 120 cm)?' +
+                    '</p>' +
+                    '<div class="modal-footer">' +
+                        '<button type="button" class="btn btn-secondary" id="modal-cancel">Cancelar</button>' +
+                        '<button type="button" class="btn btn-primary" id="modal-confirm-reset">Sim, Restaurar</button>' +
+                    '</div>'
+                );
+                document.getElementById("modal-cancel").onclick = closeModal;
+                document.getElementById("modal-confirm-reset").onclick = function () {
+                    state = getDefaultState();
+                    saveState();
+                    updateCountdown();
+                    if (activeTab === "track") initOrRefreshMap();
+                    closeModal();
+                    showToast("Plano oficial restaurado!");
+                };
+            });
+
+            // Upload GPX
+            document.getElementById("input-gpx").addEventListener("change", function (e) {
+                handleGpxFile(e.target.files[0]);
+                e.target.value = "";
+            });
+
+            document.getElementById("btn-clear-gpx").addEventListener("click", function () {
+                state.gpxData = null;
+                saveState();
+                initOrRefreshMap();
+                showToast("GPX removido. Circuito oficial restaurado.");
+            });
+
+            // Fechar Modal
+            document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+            document.getElementById("modal-backdrop").addEventListener("click", function (e) {
+                if (e.target.id === "modal-backdrop") closeModal();
+            });
+
+            // =================================================================
+            // 13. FORMULÁRIOS DE EDIÇÃO & ADIÇÃO
+            // =================================================================
+            document.getElementById("btn-add-milestone").addEventListener("click", function () {
+                openModal("Novo Marco de Preparação",
+                    '<form id="form-ms">' +
+                        '<div class="form-group"><label>Descrição</label><input class="form-control" id="f-ms-title" required placeholder="Ex: Testar pneus 30mm tubeless"></div>' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Data / Mês</label><input class="form-control" id="f-ms-date" required placeholder="Ex: Abril 2027"></div>' +
+                            '<div class="form-group"><label>Tipo</label><select class="form-control" id="f-ms-prio"><option value="high">Crítico</option><option value="medium">Treino / Teste</option></select></div>' +
+                        '</div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Guardar Marco</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-ms").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    state.milestones.unshift({
+                        id: "ms" + Date.now(),
+                        title: document.getElementById("f-ms-title").value,
+                        date: document.getElementById("f-ms-date").value,
+                        priority: document.getElementById("f-ms-prio").value,
+                        done: false
+                    });
+                    saveState();
+                    closeModal();
+                    showToast("Marco adicionado!");
+                };
+            });
+
+            function openStageForm(editId) {
+                var st = editId ? state.stages.find(function (s) { return s.id === editId; }) : null;
+                openModal(st ? "Editar Etapa & Pontos de Apoio" : "Adicionar Etapa",
+                    '<form id="form-stage">' +
+                        '<div class="form-group"><label>Nome da Etapa</label><input class="form-control" id="f-st-name" required value="' + escapeHtml(st ? st.name : "") + '"></div>' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Distância (km)</label><input type="number" class="form-control" id="f-st-dist" required value="' + (st ? st.distance : "") + '"></div>' +
+                            '<div class="form-group"><label>Altimetria D+ (m)</label><input type="number" class="form-control" id="f-st-ele" required value="' + (st ? st.elevation : "") + '"></div>' +
+                        '</div>' +
+                        '<div class="form-group"><label>Horas Estimadas Selim</label><input type="number" step="0.5" class="form-control" id="f-st-hrs" value="' + (st ? (st.hours || 7) : 7) + '"></div>' +
+                        '<div class="form-group"><label>Pontos-Chave</label><input class="form-control" id="f-st-poi" value="' + escapeHtml(st ? st.poi : "") + '"></div>' +
+                        '<div class="form-group"><label>Água / Fontes</label><input class="form-control" id="f-st-water" value="' + escapeHtml(st ? (st.supportWater || "") : "") + '"></div>' +
+                        '<div class="form-group"><label>Supermercados &amp; Bike Shops</label><input class="form-control" id="f-st-shops" value="' + escapeHtml(st ? (st.supportShops || "") : "") + '"></div>' +
+                        '<div class="form-group"><label>Notas</label><input class="form-control" id="f-st-notes" value="' + escapeHtml(st ? st.notes : "") + '"></div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Guardar Etapa</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-stage").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    var item = {
+                        id: st ? st.id : "st" + Date.now(),
+                        name: document.getElementById("f-st-name").value,
+                        distance: Number(document.getElementById("f-st-dist").value) || 0,
+                        elevation: Number(document.getElementById("f-st-ele").value) || 0,
+                        hours: Number(document.getElementById("f-st-hrs").value) || 7,
+                        poi: document.getElementById("f-st-poi").value,
+                        supportWater: document.getElementById("f-st-water").value,
+                        supportShops: document.getElementById("f-st-shops").value,
+                        notes: document.getElementById("f-st-notes").value,
+                        done: st ? st.done : false
+                    };
+                    if (st) {
+                        var idx = state.stages.findIndex(function (x) { return x.id === st.id; });
+                        state.stages[idx] = item;
+                    } else {
+                        state.stages.push(item);
+                    }
+                    saveState();
+                    closeModal();
+                    showToast("Etapa guardada!");
+                };
+            }
+            document.getElementById("btn-add-stage").addEventListener("click", function () { openStageForm(null); });
+
+            function openTravelForm(editId) {
+                var tr = editId ? state.travel.find(function (t) { return t.id === editId; }) : null;
+                openModal(tr ? "Editar Registo Logístico" : "Adicionar Registo Logístico",
+                    '<form id="form-travel">' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Tipo</label><select class="form-control" id="f-tr-kind"><option value="Transporte" ' + (tr && tr.kind === "Transporte" ? "selected" : "") + '>Transporte</option><option value="Estadia" ' + (tr && tr.kind === "Estadia" ? "selected" : "") + '>Estadia</option></select></div>' +
+                            '<div class="form-group"><label>Estado</label><select class="form-control" id="f-tr-status"><option value="Confirmado" ' + (tr && tr.status === "Confirmado" ? "selected" : "") + '>Confirmado</option><option value="Planeado" ' + (tr && tr.status === "Planeado" ? "selected" : "") + '>Planeado</option></select></div>' +
+                        '</div>' +
+                        '<div class="form-group"><label>Data / Etiqueta</label><input class="form-control" id="f-tr-date" required value="' + escapeHtml(tr ? tr.dateLabel : "") + '"></div>' +
+                        '<div class="form-group"><label>Título</label><input class="form-control" id="f-tr-title" required value="' + escapeHtml(tr ? tr.title : "") + '"></div>' +
+                        '<div class="form-group"><label>Local / Morada</label><input class="form-control" id="f-tr-loc" required value="' + escapeHtml(tr ? tr.location : "") + '"></div>' +
+                        '<div class="form-group"><label>Pesquisa / Coordenadas Google Maps</label><input class="form-control" id="f-tr-maps" value="' + escapeHtml(tr ? (tr.mapsQuery || tr.location) : "") + '"></div>' +
+                        '<div class="form-group"><label>Notas</label><input class="form-control" id="f-tr-notes" value="' + escapeHtml(tr ? tr.notes : "") + '"></div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Guardar Registo</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-travel").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    var item = {
+                        id: tr ? tr.id : "tr" + Date.now(),
+                        kind: document.getElementById("f-tr-kind").value,
+                        status: document.getElementById("f-tr-status").value,
+                        dateLabel: document.getElementById("f-tr-date").value,
+                        title: document.getElementById("f-tr-title").value,
+                        location: document.getElementById("f-tr-loc").value,
+                        mapsQuery: document.getElementById("f-tr-maps").value,
+                        notes: document.getElementById("f-tr-notes").value,
+                        isUdineBoxHub: tr ? tr.isUdineBoxHub : false
+                    };
+                    if (tr) {
+                        var idx = state.travel.findIndex(function (x) { return x.id === tr.id; });
+                        state.travel[idx] = item;
+                    } else {
+                        state.travel.push(item);
+                    }
+                    saveState();
+                    closeModal();
+                    showToast("Itinerário atualizado!");
+                };
+            }
+            document.getElementById("btn-add-travel").addEventListener("click", function () { openTravelForm(null); });
+
+            function openExpenseForm(editId) {
+                var exp = editId ? state.expenses.find(function (e) { return e.id === editId; }) : null;
+                var catOptions = EXPENSE_CATEGORIES.map(function (c) {
+                    return '<option value="' + escapeHtml(c) + '" ' + (exp && exp.category === c ? "selected" : "") + '>' + escapeHtml(c) + '</option>';
+                }).join("");
+                openModal(exp ? "Editar Despesa" : "Adicionar Despesa",
+                    '<form id="form-expense">' +
+                        '<div class="form-group"><label>Descrição</label><input class="form-control" id="f-ex-title" required value="' + escapeHtml(exp ? exp.title : "") + '"></div>' +
+                        '<div class="form-group"><label>Categoria</label><select class="form-control" id="f-ex-cat">' + catOptions + '</select></div>' +
+                        '<div class="form-row-2">' +
+                            '<div class="form-group"><label>Valor Estimado (€)</label><input type="number" step="0.01" class="form-control" id="f-ex-est" required value="' + (exp ? exp.estimated : "") + '"></div>' +
+                            '<div class="form-group"><label>Valor Pago (€)</label><input type="number" step="0.01" class="form-control" id="f-ex-paid-val" value="' + (exp ? exp.paidAmount : "0") + '"></div>' +
+                        '</div>' +
+                        '<div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">' +
+                            '<input type="checkbox" class="checkbox-custom" id="f-ex-paid" ' + (exp && exp.paid ? "checked" : "") + '>' +
+                            '<label for="f-ex-paid" style="margin:0;">Marcar como já Pago</label>' +
+                        '</div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Guardar Despesa</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-expense").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    var est = Number(document.getElementById("f-ex-est").value) || 0;
+                    var pVal = Number(document.getElementById("f-ex-paid-val").value) || 0;
+                    var isPaid = document.getElementById("f-ex-paid").checked;
+                    var item = {
+                        id: exp ? exp.id : "ex" + Date.now(),
+                        title: document.getElementById("f-ex-title").value,
+                        category: document.getElementById("f-ex-cat").value,
+                        estimated: est,
+                        paidAmount: isPaid ? (pVal > 0 ? pVal : est) : 0,
+                        paid: isPaid
+                    };
+                    if (exp) {
+                        var idx = state.expenses.findIndex(function (x) { return x.id === exp.id; });
+                        state.expenses[idx] = item;
+                    } else {
+                        state.expenses.push(item);
+                    }
+                    saveState();
+                    closeModal();
+                    showToast("Despesa guardada!");
+                };
+            }
+            document.getElementById("btn-add-expense").addEventListener("click", function () { openExpenseForm(null); });
+
+            document.getElementById("btn-edit-recipe").addEventListener("click", function () {
+                openModal("Editar Receita & Estratégia de Nutrição",
+                    '<form id="form-recipe">' +
+                        '<div class="form-group"><label>Receita Géis Caseiros</label><textarea class="form-control" id="f-rec-text" rows="5">' + escapeHtml(state.nutrition.recipeText) + '</textarea></div>' +
+                        '<div class="form-group"><label>Estratégia de Reabastecimento</label><textarea class="form-control" id="f-rec-strat" rows="4">' + escapeHtml(state.nutrition.strategyText) + '</textarea></div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Guardar Nutrição</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-recipe").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    state.nutrition.recipeText = document.getElementById("f-rec-text").value;
+                    state.nutrition.strategyText = document.getElementById("f-rec-strat").value;
+                    saveState();
+                    closeModal();
+                    showToast("Receita e estratégia atualizadas!");
+                };
+            });
+
+            document.getElementById("btn-add-gear").addEventListener("click", function () {
+                var catOptions = GEAR_CATEGORIES.map(function (c) {
+                    return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+                }).join("");
+                openModal("Adicionar Item ao Material",
+                    '<form id="form-gear">' +
+                        '<div class="form-group"><label>Bolsa / Categoria</label><select class="form-control" id="f-gr-cat">' + catOptions + '</select></div>' +
+                        '<div class="form-group"><label>Nome do Item</label><input class="form-control" id="f-gr-name" required placeholder="Ex: Meias térmicas"></div>' +
+                        '<div class="form-group"><label>Peso em gramas (g)</label><input type="number" class="form-control" id="f-gr-weight" value="100"></div>' +
+                        '<div class="modal-footer"><button type="submit" class="btn btn-primary">Adicionar Item</button></div>' +
+                    '</form>'
+                );
+                document.getElementById("form-gear").onsubmit = function (ev) {
+                    ev.preventDefault();
+                    state.gear.push({
+                        id: "gr" + Date.now(),
+                        category: document.getElementById("f-gr-cat").value,
+                        name: document.getElementById("f-gr-name").value,
+                        weight: Number(document.getElementById("f-gr-weight").value) || 0,
+                        packed: false
+                    });
+                    saveState();
+                    closeModal();
+                    showToast("Item adicionado!");
+                };
+            });
+
+            // =================================================================
+            // 14. INICIALIZAÇÃO IMEDIATA & GARANTIDA
+            // =================================================================
+            function startApp() {
+                renderAll();
+                updateCountdown();
+                if (window._geCountdownInterval) {
+                    clearInterval(window._geCountdownInterval);
+                }
+                window._geCountdownInterval = setInterval(updateCountdown, 1000);
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", startApp);
+            } else {
+                startApp();
+            }
+        })();
+    </script>
+</body>
+</html>
